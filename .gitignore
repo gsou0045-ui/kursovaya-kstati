@@ -1,0 +1,19 @@
+  .NET
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+*.db
+*.db-shm
+*.db-wal
+appsettings.Development.json
+appsettings.Local.json
+  VS Code
+.vscode/
+!.vscode/extensions.json
+  Rider
+.idea/
+  OS
+.DS_Store
+Thumbs.db
