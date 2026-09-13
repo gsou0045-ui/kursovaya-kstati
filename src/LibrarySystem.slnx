@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="LibraryClient/LibraryClient.csproj" />
+  <Project Path="LibraryServer/LibraryServer.csproj" />
+</Solution>
