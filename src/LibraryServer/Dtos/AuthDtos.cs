@@ -30,3 +30,33 @@ public record CopyDto(
     DateTime? ReservedUntil);
 public record CopyCreateDto(string InventoryNumber);
 public record CopyStatusUpdateDto(string Status);
+
+
+
+// кое-что
+public record BorrowCreateDto(int CopyId);
+public record BorrowDto(
+    int Id,
+    int CopyId,
+    string InventoryNumber,
+    int BookId,
+    string BookTitle,
+    DateTime BorrowedAt,
+    DateTime DueDate,
+    DateTime? ReturnedAt);
+public record ReturnResultDto(
+    int BorrowId,
+    DateTime ReturnedAt,
+    string? NextReservedFor);
+// с кое-чем
+public record HoldCreateDto(int BookId);
+public record HoldDto(
+    int Id,
+    int BookId,
+    string BookTitle,
+    int OrderNumber,
+    DateTime CreatedAt);
+public record HoldCreateResultDto(
+    int HoldId,
+    int Position,
+    string? Message);
