@@ -1,0 +1,7 @@
+=== Race Condition: копия id=3, два параллельных POST /api/borrows ===
+reader1: 201
+reader2: 409
+--- reader1 body ---
+(вставь сюда свой вывод)
+--- reader2 body ---
+(и сюда)
