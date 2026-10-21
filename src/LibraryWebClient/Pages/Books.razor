@@ -1,8 +1,17 @@
 @page "/books"
 @using LibraryWebClient.Models
+@using LibraryWebClient.Services
+@using System.Net.Http.Json
 @inject HttpClient Http
+@inject UserSession Session
 <h3>Каталог книг</h3>
-
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show">
+        @message
+        <button type="button" class="btn-close" @onclick="() => message = null"></button>
+    </div>
+}
 @if (books == null)
 {
     <p>Загрузка...</p>
@@ -17,6 +26,7 @@ else
                 <th>Автор</th>
                 <th>Всего экз.</th>
                 <th>Свободно</th>
+                <th>Действие</th>
             </tr>
         </thead>
         <tbody>
@@ -37,6 +47,13 @@ else
                             <span class="badge bg-danger">Нет</span>
                         }
                     </td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" 
+                                disabled="@(b.AvailableCopies == 0 || !Session.IsLoggedIn)"
+                                @onclick="() => BorrowBookAsync(b.Id)">
+                            Взять
+                        </button>
+                    </td>
                 </tr>
             }
         </tbody>
@@ -44,8 +61,55 @@ else
 }
 @code {
     private List<BookListItem>? books;
+    private string? message;
+    private bool isError;
     protected override async Task OnInitializedAsync()
     {
+        await LoadBooksAsync();
+    }
+    private async Task LoadBooksAsync()
+    {
         books = await Http.GetFromJsonAsync<List<BookListItem>>("api/books");
+    }
+    private async Task BorrowBookAsync(int bookId)
+    {
+        message = null;
+        try
+        {
+            var details = await Http.GetFromJsonAsync<BookDetails>($"api/books/{bookId}");
+            var freeCopy = details?.Copies.FirstOrDefault(c => c.Status == "Available");
+
+            if (freeCopy == null)
+            {
+                message = "Свободных экземпляров нет. Встаньте в очередь.";
+                isError = true;
+                return;
+            }
+            var request = new HttpRequestMessage(HttpMethod.Post, "api/borrows");
+            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+            request.Content = JsonContent.Create(new { copyId = freeCopy.Id });
+            var response = await Http.SendAsync(request);
+            if (response.IsSuccessStatusCode)
+            {
+                message = $"Успешно! Вы взяли книгу '{details.Title}' (экземпляр {freeCopy.InventoryNumber}).";
+                isError = false;
+                await LoadBooksAsync();
+            }
+            else if ((int)response.StatusCode == 409)
+            {
+                message = "Эта книга только что занята кем-то другим!";
+                isError = true;
+            }
+            else
+            {
+                message = $"Ошибка сервера: {response.StatusCode}";
+                isError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Ошибка: {ex.Message}";
+            isError = true;
+        }
     }
 }

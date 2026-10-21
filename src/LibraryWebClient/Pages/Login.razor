@@ -42,10 +42,10 @@
                 error = "Неверный логин или пароль";
             }
         }
-        catch
+        catch (Exception ex)
         {
-            error = "Ошибка сервера";
-        }
+            error = $"Ошибка: {ex.Message}";
+        }   
     }
     public class LoginResponse
     {

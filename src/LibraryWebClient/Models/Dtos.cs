@@ -7,3 +7,16 @@ public class BookListItem
     public int TotalCopies {get;set;}
     public int AvailableCopies {get;set;}
 }
+public class BookDetails
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public string Author { get; set; } = "";
+    public List<CopyInfo> Copies { get; set; } = new();
+}
+public class CopyInfo
+{
+    public int Id { get; set; }
+    public string InventoryNumber { get; set; } = "";
+    public string Status { get; set; } = "";
+}
