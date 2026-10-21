@@ -1,0 +1,51 @@
+@page "/books"
+@using LibraryWebClient.Models
+@inject HttpClient Http
+<h3>Каталог книг</h3>
+
+@if (books == null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Автор</th>
+                <th>Всего экз.</th>
+                <th>Свободно</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in books)
+            {
+                <tr>
+                    <td>@b.Id</td>
+                    <td>@b.Title</td>
+                    <td>@b.Author</td>
+                    <td>@b.TotalCopies</td>
+                    <td>
+                        @if (b.AvailableCopies > 0)
+                        {
+                            <span class="badge bg-success">@b.AvailableCopies</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Нет</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+@code {
+    private List<BookListItem>? books;
+    protected override async Task OnInitializedAsync()
+    {
+        books = await Http.GetFromJsonAsync<List<BookListItem>>("api/books");
+    }
+}

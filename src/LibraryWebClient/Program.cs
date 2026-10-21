@@ -1,0 +1,10 @@
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using LibraryWebClient;
+using LibraryWebClient.Services;
+var builder = WebAssemblyHostBuilder.CreateDefault(args);
+builder.RootComponents.Add<App>("#app");
+builder.RootComponents.Add<HeadOutlet>("head::after");
+builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://curly-dollop-pj4xxjj46w4vhjw9-5000.app.github.dev/") });
+builder.Services.AddScoped<UserSession>();
+await builder.Build().RunAsync();

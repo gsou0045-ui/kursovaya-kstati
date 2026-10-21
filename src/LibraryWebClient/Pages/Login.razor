@@ -1,0 +1,56 @@
+@page "/login"
+@using LibraryWebClient.Services
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject UserSession Session
+@inject NavigationManager Nav
+<h3>Вход в систему</h3>
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger" style="max-width: 300px;">@error</div>
+}
+<div class="mb-3" style="max-width: 300px;">
+    <label>Логин</label>
+    <input @bind="username" class="form-control" />
+</div>
+<div class="mb-3" style="max-width: 300px;">
+    <label>Пароль</label>
+    <input @bind="password" type="password" class="form-control" />
+</div>
+<button @onclick="LoginAsync" class="btn btn-primary">Войти</button>
+@code {
+    private string username = "";
+    private string password = "";
+    private string error = "";
+    private async Task LoginAsync()
+    {
+        error = "";
+        try
+        {
+            var resp = await Http.PostAsJsonAsync("api/auth/login", new { username, password });
+            if (resp.IsSuccessStatusCode)
+            {
+                var data = await resp.Content.ReadFromJsonAsync<LoginResponse>();
+                if (data != null)
+                {
+                    Session.Login(data.UserId, data.Username, data.Role);
+                    Nav.NavigateTo("books");
+                }
+            }
+            else
+            {
+                error = "Неверный логин или пароль";
+            }
+        }
+        catch
+        {
+            error = "Ошибка сервера";
+        }
+    }
+    public class LoginResponse
+    {
+        public int UserId { get; set; }
+        public string Username { get; set; } = "";
+        public string Role { get; set; } = "";
+    }
+}
