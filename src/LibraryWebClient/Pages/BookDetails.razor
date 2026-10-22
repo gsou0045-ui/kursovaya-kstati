@@ -5,7 +5,6 @@
 @inject HttpClient Http
 @inject UserSession Session
 @inject NavigationManager Nav
-
 @if (book == null)
 {
     <p>Загрузка...</p>
@@ -13,30 +12,52 @@
 else
 {
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3>@book.Title</h3>
+        <h3>@(isEditing ? "Редактирование книги" : book.Title)</h3>
         <button class="btn btn-outline-secondary" @onclick="GoToBooks">Назад в каталог</button>
     </div>
-    <p><strong>Автор:</strong> @book.Author</p>
-    <p><strong>ISBN:</strong> @book.Isbn</p>
-    <p><strong>Год:</strong> @book.Year</p>
-    <p><strong>Описание:</strong> @book.Description</p>
-    <hr />
-    <h4>Экземпляры в фонде</h4>
     @if (!string.IsNullOrEmpty(message))
     {
-        <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 500px;">
+        <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 800px;">
             @message
             <button type="button" class="btn-close" @onclick="() => message = null"></button>
         </div>
     }
-    @if (Session.Role == "Admin")
+    @if (isEditing)
+    {
+        <div style="max-width: 500px;">
+            <div class="mb-3"><label>Название</label><input @bind="editTitle" class="form-control" /></div>
+            <div class="mb-3"><label>Автор</label><input @bind="editAuthor" class="form-control" /></div>
+            <div class="mb-3"><label>ISBN</label><input @bind="editIsbn" class="form-control" /></div>
+            <div class="mb-3"><label>Год</label><input @bind="editYear" type="number" class="form-control" /></div>
+            <div class="mb-3"><label>Описание</label><textarea @bind="editDescription" class="form-control"></textarea></div>
+            <button class="btn btn-success" @onclick="SaveBookAsync">Сохранить изменения</button>
+            <button class="btn btn-secondary ms-2" @onclick="() => isEditing = false">Отмена</button>
+        </div>
+    }
+    else
+    {
+        <p><strong>Автор:</strong> @book.Author</p>
+        <p><strong>ISBN:</strong> @book.Isbn</p>
+        <p><strong>Год:</strong> @book.Year</p>
+        <p><strong>Описание:</strong> @book.Description</p>
+        @if (Session.Role == "Admin")
+        {
+            <div class="mb-4">
+                <button class="btn btn-warning btn-sm" @onclick="StartEdit">Редактировать книгу</button>
+                <button class="btn btn-danger btn-sm ms-2" @onclick="DeleteBookAsync">Удалить книгу</button>
+            </div>
+        }
+    }
+    <hr />
+    <h4>Экземпляры в фонде</h4>
+    @if (Session.Role == "Admin" && !isEditing)
     {
         <div class="card mb-3 bg-light shadow-sm" style="max-width: 500px;">
             <div class="card-body">
                 <h6 class="card-title">Добавить новый экземпляр</h6>
                 <div class="input-group">
-                    <input @bind="newInventoryNumber" class="form-control" placeholder="Инвентарный номер (напр. INV-010)" />
-                    <button class="btn btn-success" @onclick="AddCopyAsync">Добавить</button>
+                    <input @bind="newInventoryNumber" class="form-control" placeholder="Инвентарный номер" />
+                    <button class="btn btn-primary" @onclick="AddCopyAsync">Добавить</button>
                 </div>
             </div>
         </div>
@@ -47,12 +68,13 @@ else
     }
     else
     {
-        <table class="table table-sm table-bordered w-50 shadow-sm">
+        <table class="table table-sm table-bordered w-75 shadow-sm align-middle">
             <thead class="table-light">
                 <tr>
                     <th>ID</th>
                     <th>Инвентарный номер</th>
                     <th>Статус</th>
+                    @if (Session.Role == "Admin") { <th>Действие</th> }
                 </tr>
             </thead>
             <tbody>
@@ -67,6 +89,12 @@ else
                             else if (c.Status == "Reserved") { <span class="badge bg-info text-dark">Зарезервирован</span> }
                             else { <span class="badge bg-danger">Списан</span> }
                         </td>
+                        @if (Session.Role == "Admin")
+                        {
+                            <td>
+                                <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteCopyAsync(c.Id)">Удалить</button>
+                            </td>
+                        }
                     </tr>
                 }
             </tbody>
@@ -74,28 +102,111 @@ else
     }
 }
 @code {
-    [Parameter]
-    public int Id { get; set; }
-    private BookFullData? book; 
+    [Parameter] public int Id { get; set; }
+    private BookFullData? book;
     private string? message;
     private bool isError;
     private string newInventoryNumber = "";
+    private bool isEditing = false;
+    private string editTitle = "";
+    private string editAuthor = "";
+    private string? editIsbn;
+    private int? editYear;
+    private string? editDescription;
     protected override async Task OnParametersSetAsync()
     {
         await LoadBookAsync();
     }
-    private void GoToBooks()
-    {
-        Nav.NavigateTo("books");
-    }
+    private void GoToBooks() => Nav.NavigateTo("books");
     private async Task LoadBookAsync()
     {
         book = await Http.GetFromJsonAsync<BookFullData>($"api/books/{Id}");
     }
+    private void StartEdit()
+    {
+        if (book == null) return;
+        editTitle = book.Title;
+        editAuthor = book.Author;
+        editIsbn = book.Isbn;
+        editYear = book.Year;
+        editDescription = book.Description;
+        isEditing = true;
+    }
+    private async Task SaveBookAsync()
+    {
+        message = null;
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Put, $"api/books/{Id}");
+            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+            request.Content = JsonContent.Create(new { 
+                title = editTitle, author = editAuthor, isbn = editIsbn, year = editYear, description = editDescription 
+            });
+
+            var response = await Http.SendAsync(request);
+            if (response.IsSuccessStatusCode)
+            {
+                message = "Книга успешно обновлена!";
+                isError = false;
+                isEditing = false;
+                await LoadBookAsync(); // Перезагружаем данные
+            }
+            else
+            {
+                message = $"Ошибка: {response.StatusCode}";
+                isError = true;
+            }
+        }
+        catch (Exception ex) { message = ex.Message; isError = true; }
+    }
+    private async Task DeleteBookAsync()
+    {
+        if (!await ConfirmAction("Вы уверены, что хотите удалить книгу?")) return;
+
+        message = null;
+        var request = new HttpRequestMessage(HttpMethod.Delete, $"api/books/{Id}");
+        request.Headers.Add("X-User-Id", Session.UserId.ToString());
+        
+        var response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            Nav.NavigateTo("books"); // Если удалили, возвращаемся в каталог
+        }
+        else if ((int)response.StatusCode == 400)
+        {
+            message = "Нельзя удалить книгу, если есть выданные экземпляры или очередь на неё!";
+            isError = true;
+        }
+        else
+        {
+            message = $"Ошибка: {response.StatusCode}";
+            isError = true;
+        }
+    }
+    private async Task DeleteCopyAsync(int copyId)
+    {
+        if (!await ConfirmAction("Удалить этот экземпляр?")) return;
+
+        message = null;
+        var request = new HttpRequestMessage(HttpMethod.Delete, $"api/copies/{copyId}");
+        request.Headers.Add("X-User-Id", Session.UserId.ToString());
+        
+        var response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            message = "Экземпляр удалён.";
+            isError = false;
+            await LoadBookAsync(); // Обновляем таблицу
+        }
+        else if ((int)response.StatusCode == 400)
+        {
+            message = "Нельзя удалить экземпляр, если он выдан или зарезервирован!";
+            isError = true;
+        }
+    }
     private async Task AddCopyAsync()
     {
         if (string.IsNullOrWhiteSpace(newInventoryNumber)) return;
-
         message = null;
         try
         {
@@ -105,26 +216,17 @@ else
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
-                message = "Экземпляр успешно добавлен!";
+                message = "Экземпляр добавлен!";
                 isError = false;
                 newInventoryNumber = "";
                 await LoadBookAsync();
             }
-            else if ((int)response.StatusCode == 400)
-            {
-                message = "Ошибка: экземпляр с таким номером уже существует!";
-                isError = true;
-            }
-            else
-            {
-                message = $"Ошибка: {response.StatusCode}";
-                isError = true;
-            }
+            else { message = "Ошибка при добавлении (возможно, номер занят)"; isError = true; }
         }
-        catch (Exception ex)
-        {
-            message = $"Ошибка: {ex.Message}";
-            isError = true;
-        }
+        catch (Exception ex) { message = ex.Message; isError = true; }
+    }
+    private async Task<bool> ConfirmAction(string text)
+    {
+        return await Task.FromResult(true); 
     }
 }
