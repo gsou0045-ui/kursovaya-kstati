@@ -1,8 +1,8 @@
 .sidebar {
-    background-image: linear-gradient(180deg, #18195e 0%, #060e3a 70%) !important;
+    background-image: linear-gradient(180deg, #26275a 0%, #020727 70%) !important;
 }
 .top-row {
-    background-color: #28397d !important;
+    background-color: #232a48 !important;
     border-bottom: 1px solid #546986;
 }
 .nav-item ::deep .nav-link.active {
@@ -11,8 +11,8 @@
     font-weight: bold;
 }
 .btn-primary {
-    background-color: #1d2357;
-    border-color: #1d1e57;
+    background-color: #171b3b;
+    border-color: #131444;
 }
 .btn-primary:hover {
     background-color: #141a3b;

@@ -1,6 +1,5 @@
 ﻿@inject LibraryWebClient.Services.UserSession Session
 @implements IDisposable
-
 <div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="">Библиотека</a>
@@ -28,12 +27,12 @@
                     <span class="bi bi-journal-check" aria-hidden="true"></span> Мои выдачи
                 </NavLink>
             </div>
-                        <div class="nav-item px-3">
+            <div class="nav-item px-3">
                 <NavLink class="nav-link" href="my-holds">
                     <span class="bi bi-hourglass-split" aria-hidden="true"></span> Мои очереди
                 </NavLink>
             </div>
-                        <div class="nav-item px-3">
+            <div class="nav-item px-3">
                 <NavLink class="nav-link" href="history">
                     <span class="bi bi-clock-history" aria-hidden="true"></span> История
                 </NavLink>
@@ -46,10 +45,16 @@
                     </NavLink>
                 </div>
             }
-
             <div class="nav-item px-3 mt-3">
                 <span class="text-light">Вы вошли как: <br/><b>@Session.Username</b> (@Session.Role)</span>
             </div>
+            
+            <div class="nav-item px-3 mt-1">
+                <NavLink class="nav-link" href="change-password">
+                    <span class="bi bi-key" aria-hidden="true"></span> Сменить пароль
+                </NavLink>
+            </div>
+
             <div class="nav-item px-3 mt-2">
                 <button class="btn btn-outline-light btn-sm" @onclick="Logout">Выйти</button>
             </div>
@@ -67,6 +72,7 @@
 @code {
     private bool collapseNavMenu = true;
     private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+
     protected override void OnInitialized()
     {
         Session.OnChange += StateHasChanged;
@@ -85,5 +91,5 @@
         NavManager.NavigateTo("login");
     }
     [Inject]
-    NavigationManager NavManager {get;set;} = default!;
+    NavigationManager NavManager { get; set; } = default!;
 }
