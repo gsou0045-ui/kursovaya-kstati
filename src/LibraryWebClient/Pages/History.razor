@@ -1,0 +1,84 @@
+@page "/history"
+@using LibraryWebClient.Models
+@using LibraryWebClient.Services
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject UserSession Session
+<h3 class="mb-4">История действий</h3>
+@if (entries == null)
+{
+    <p>Загрузка...</p>
+}
+else if (entries.Count == 0)
+{
+    <p class="text-muted">У вас пока нет истории действий.</p>
+}
+else
+{
+    <table class="table table-striped table-hover shadow-sm w-75">
+        <thead class="table-dark">
+            <tr>
+                <th>Дата и время</th>
+                <th>Действие</th>
+                <th>Описание</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var e in entries)
+            {
+                <tr class="align-middle">
+                    <td>@e.Timestamp.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>
+                        <span class="badge @(GetBadgeClass(e.ActionType))">
+                            @GetActionName(e.ActionType)
+                        </span>
+                    </td>
+                    <td>@e.Details</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+@code {
+    private List<HistoryEntry>? entries;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Session.IsLoggedIn) return;
+
+        var request = new HttpRequestMessage(HttpMethod.Get, "api/history");
+        request.Headers.Add("X-User-Id", Session.UserId.ToString());
+        
+        var response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            entries = await response.Content.ReadFromJsonAsync<List<HistoryEntry>>();
+        }
+    }
+    private string GetBadgeClass(string actionType) => actionType switch
+    {
+        "Borrow" => "bg-primary",
+        "Return" => "bg-success",
+        "HoldAdd" => "bg-warning text-dark",
+        "HoldRemove" => "bg-secondary",
+        "BookAdd" => "bg-info text-dark",
+        "BookUpdate" => "bg-info text-dark",
+        "BookDelete" => "bg-danger",
+        "CopyAdd" => "bg-info text-dark",
+        "CopyStatusChange" => "bg-info text-dark",
+        _ => "bg-light text-dark"
+    };
+    private string GetActionName(string actionType) => actionType switch
+    {
+        "Borrow" => "Выдача",
+        "Return" => "Возврат",
+        "HoldAdd" => "В очередь",
+        "HoldRemove" => "Из очереди",
+        "BookAdd" => "Добавлена книга",
+        "BookUpdate" => "Изменена книга",
+        "BookDelete" => "Удалена книга",
+        "CopyAdd" => "Добавлен экземпляр",
+        "CopyStatusChange" => "Смена статуса",
+        _ => actionType
+    };
+}

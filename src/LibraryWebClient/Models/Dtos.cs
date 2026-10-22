@@ -44,3 +44,10 @@ public class HoldInfo
     public int OrderNumber {get;set;}
     public DateTime CreatedAt {get;set;}
 }
+public class HistoryEntry
+{
+    public int Id {get;set;}
+    public string ActionType {get;set;} = "";
+    public DateTime Timestamp {get;set;}
+    public string? Details {get;set;}
+}
