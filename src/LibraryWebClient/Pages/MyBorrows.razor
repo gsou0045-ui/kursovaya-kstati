@@ -1,0 +1,112 @@
+@page "/my-borrows"
+@using LibraryWebClient.Models
+@using LibraryWebClient.Services
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject UserSession Session
+<h3>Мои выдачи</h3>
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show">
+        @message
+        <button type="button" class="btn-close" @onclick="() => message = null"></button>
+    </div>
+}
+@if (borrows == null)
+{
+    <p>Загрузка...</p>
+}
+else if (borrows.Count == 0)
+{
+    <p>У вас нет активных выдач.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Книга</th>
+                <th>Инв. номер</th>
+                <th>Вернуть до</th>
+                <th>Действие</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in borrows)
+            {
+                <tr>
+                    <td>@b.BookTitle</td>
+                    <td>@b.InventoryNumber</td>
+                    <td>@b.DueDate.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning" @onclick="() => ReturnBookAsync(b.Id)">
+                            Вернуть
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+@code {
+    private List<BorrowInfo>? borrows;
+    private string? message;
+    private bool isError;
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Session.IsLoggedIn)
+        {
+            message = "Войдите в систему, чтобы увидеть свои выдачи.";
+            isError = true;
+            return;
+        }
+        await LoadBorrowsAsync();
+    }
+    private async Task LoadBorrowsAsync()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "api/borrows/my");
+        request.Headers.Add("X-User-Id", Session.UserId.ToString());
+        
+        var response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            borrows = await response.Content.ReadFromJsonAsync<List<BorrowInfo>>();
+        }
+    }
+    private async Task ReturnBookAsync(int borrowId)
+    {
+        message = null;
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Patch, $"api/borrows/{borrowId}/return");
+            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+
+            var response = await Http.SendAsync(request);
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<ReturnResult>();
+                message = "Книга возвращена!";
+                if (result != null && !string.IsNullOrEmpty(result.NextReservedFor))
+                {
+                    message += $" Следующий в очереди: {result.NextReservedFor}.";
+                }
+                isError = false;
+                await LoadBorrowsAsync();
+            }
+            else
+            {
+                message = $"Ошибка: {response.StatusCode}";
+                isError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Ошибка: {ex.Message}";
+            isError = true;
+        }
+    }
+    public class ReturnResult
+    {
+        public string? NextReservedFor { get; set; }
+    }
+}
