@@ -21,7 +21,6 @@ public record BookDetailsDto(
     int? Year,
     string? Description,
     List<CopyDto> Copies);
-
 public record CopyDto(
     int Id,
     string InventoryNumber,
@@ -30,10 +29,6 @@ public record CopyDto(
     DateTime? ReservedUntil);
 public record CopyCreateDto(string InventoryNumber);
 public record CopyStatusUpdateDto(string Status);
-
-
-
-// кое-что
 public record BorrowCreateDto(int CopyId);
 public record BorrowDto(
     int Id,
@@ -48,7 +43,6 @@ public record ReturnResultDto(
     int BorrowId,
     DateTime ReturnedAt,
     string? NextReservedFor);
-// с кое-чем
 public record HoldCreateDto(int BookId);
 public record HoldDto(
     int Id,

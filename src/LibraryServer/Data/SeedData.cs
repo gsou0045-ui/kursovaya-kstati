@@ -42,7 +42,7 @@ public static class SeedData
             Author = "Нацу Хьюга",
             ISBN = "978-5-605-18231-3",
             Year = 2017,
-            Description = "Исторический детектив о молодой травнице Маомао"
+            Description = "Исторический детектив о молодой травнице Маомао."
         };
         var book2 = new Book
         {
@@ -50,7 +50,7 @@ public static class SeedData
             Author = "Ёшиюки Садамото",
             ISBN = "978-5-91996-248-9",
             Year = 1994,
-            Description = "Культовая научно-фантастическая драма о 14-летнем Синдзи Икари"
+            Description = "Культовая научно-фантастическая драма о 14-летнем Синдзи Икари."
 
         };
         var book3 = new Book
@@ -59,9 +59,25 @@ public static class SeedData
             Author = "Канэхито Ямада (сюжет), Цукаса Абэ (отрисовка)",
             ISBN = "978-5-0000-0000-1",
             Year = 2020,
-            Description = "Философское фэнтези о бессмертной эльфийке Фрирен"
+            Description = "Философское фэнтези о бессмертной эльфийке Фрирен."
         };
-        db.Books.AddRange(book1, book2, book3);
+        var book4 = new Book
+        {
+            Title = "Клеймор",
+            Author = "Норихиро Яги",
+            ISBN = "978-5-91996-000-0",
+            Year = 2001,
+            Description = "Средневековый мир терроризируют Йома - оборотни, пожирающие людей. Единственная защита человечества - созданные тайной Организацией воительницы."    
+        };
+        var book5 = new Book
+        {
+            Title = "Тетрадь смерти",
+            Author = "Цугуми Оба (сюжет), Такэси Обата (отрисовка)",
+            ISBN = "978-5-389-12242-0",
+            Year = 2003,
+            Description = "Мрачный мистический детектив о лучшем ученике Японии Лайте Ягами, в руки которого попадает блокнот бога смерти. Любое имя, вписанное туда, обрекает человека на гибель."
+        };
+        db.Books.AddRange(book1, book2, book3, book4, book5);
         await db.SaveChangesAsync();
         db.BookCopies.AddRange(
             new BookCopy { BookId = book1.Id, InventoryNumber = "INV-001", Status = CopyStatus.Available },
