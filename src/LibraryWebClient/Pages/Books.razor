@@ -4,7 +4,7 @@
 @using System.Net.Http.Json
 @inject HttpClient Http
 @inject UserSession Session
-<h3>Каталог книг</h3>
+<h3 class="mb-4">Каталог книг</h3>
 @if (!string.IsNullOrEmpty(message))
 {
     <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show">
@@ -12,14 +12,35 @@
         <button type="button" class="btn-close" @onclick="() => message = null"></button>
     </div>
 }
+<div class="card mb-4 bg-light shadow-sm">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Название</label>
+                <input @bind="searchTitle" class="form-control" placeholder="Поиск по названию..." />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Автор</label>
+                <input @bind="searchAuthor" class="form-control" placeholder="Поиск по автору..." />
+            </div>
+            <div class="col-md-4">
+                <button class="btn btn-primary w-100" @onclick="LoadBooksAsync">Найти</button>
+            </div>
+        </div>
+    </div>
+</div>
 @if (books == null)
 {
     <p>Загрузка...</p>
 }
+else if (books.Count == 0)
+{
+    <p class="text-muted">По вашему запросу ничего не найдено.</p>
+}
 else
 {
-    <table class="table table-striped">
-        <thead>
+    <table class="table table-striped table-hover shadow-sm align-middle">
+        <thead class="table-dark">
             <tr>
                 <th>ID</th>
                 <th>Название</th>
@@ -34,7 +55,7 @@ else
             {
                 <tr>
                     <td>@b.Id</td>
-                    <td>@b.Title</td>
+                    <td><a href="book/@b.Id" class="text-decoration-none fw-bold">@b.Title</a></td>
                     <td>@b.Author</td>
                     <td>@b.TotalCopies</td>
                     <td>
@@ -48,11 +69,22 @@ else
                         }
                     </td>
                     <td>
-                        <button class="btn btn-sm btn-primary" 
-                                disabled="@(b.AvailableCopies == 0 || !Session.IsLoggedIn)"
-                                @onclick="() => BorrowBookAsync(b.Id)">
-                            Взять
-                        </button>
+                        @if (b.AvailableCopies > 0)
+                        {
+                            <button class="btn btn-sm btn-primary" 
+                                    disabled="@(!Session.IsLoggedIn)"
+                                    @onclick="() => BorrowBookAsync(b.Id)">
+                                Взять
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-warning" 
+                                    disabled="@(!Session.IsLoggedIn)"
+                                    @onclick="() => HoldBookAsync(b.Id)">
+                                Встать в очередь
+                            </button>
+                        }
                     </td>
                 </tr>
             }
@@ -63,13 +95,20 @@ else
     private List<BookListItem>? books;
     private string? message;
     private bool isError;
+    private string? searchTitle;
+    private string? searchAuthor;
     protected override async Task OnInitializedAsync()
     {
         await LoadBooksAsync();
     }
     private async Task LoadBooksAsync()
     {
-        books = await Http.GetFromJsonAsync<List<BookListItem>>("api/books");
+        message = null;
+        var url = "api/books?";
+        if (!string.IsNullOrWhiteSpace(searchTitle)) url += $"title={Uri.EscapeDataString(searchTitle)}&";
+        if (!string.IsNullOrWhiteSpace(searchAuthor)) url += $"author={Uri.EscapeDataString(searchAuthor)}&";
+        
+        books = await Http.GetFromJsonAsync<List<BookListItem>>(url);
     }
     private async Task BorrowBookAsync(int bookId)
     {
@@ -78,7 +117,6 @@ else
         {
             var details = await Http.GetFromJsonAsync<BookDetails>($"api/books/{bookId}");
             var freeCopy = details?.Copies.FirstOrDefault(c => c.Status == "Available");
-
             if (freeCopy == null)
             {
                 message = "Свободных экземпляров нет. Встаньте в очередь.";
@@ -103,6 +141,51 @@ else
             else
             {
                 message = $"Ошибка сервера: {response.StatusCode}";
+                isError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Ошибка: {ex.Message}";
+            isError = true;
+        }
+    }
+    private async Task HoldBookAsync(int bookId)
+    {
+        message = null;
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, "api/holds");
+            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+            request.Content = JsonContent.Create(new { bookId });
+
+            var response = await Http.SendAsync(request);
+            var content = await response.Content.ReadAsStringAsync();
+
+            if (response.IsSuccessStatusCode)
+            {
+                if ((int)response.StatusCode == 200) 
+                {
+                    message = "Книга выдана (кто-то только что её вернул)!";
+                    isError = false;
+                }
+                else 
+                {
+                    var json = System.Text.Json.JsonDocument.Parse(content);
+                    var pos = json.RootElement.GetProperty("position").GetInt32();
+                    message = $"Вы встали в очередь. Ваша позиция: {pos}";
+                    isError = false;
+                }
+                await LoadBooksAsync();
+            }
+            else if ((int)response.StatusCode == 409)
+            {
+                message = "Вы уже стоите в очереди на эту книгу!";
+                isError = true;
+            }
+            else
+            {
+                message = $"Ошибка: {response.StatusCode}";
                 isError = true;
             }
         }

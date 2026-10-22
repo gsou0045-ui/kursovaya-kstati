@@ -1,0 +1,84 @@
+@page "/add-book"
+@using LibraryWebClient.Services
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject UserSession Session
+@inject NavigationManager Nav
+<h3>Добавить новую книгу</h3>
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 500px;">
+        @message
+        <button type="button" class="btn-close" @onclick="() => message = null"></button>
+    </div>
+}
+<div style="max-width: 500px;">
+    <div class="mb-3">
+        <label>Название *</label>
+        <input @bind="title" class="form-control" placeholder="Введите название" />
+    </div>
+    <div class="mb-3">
+        <label>Автор *</label>
+        <input @bind="author" class="form-control" placeholder="Введите автора" />
+    </div>
+    <div class="mb-3">
+        <label>ISBN</label>
+        <input @bind="isbn" class="form-control" placeholder="Необязательно" />
+    </div>
+    <div class="mb-3">
+        <label>Год издания</label>
+        <input @bind="year" type="number" class="form-control" placeholder="Необязательно" />
+    </div>
+    <div class="mb-3">
+        <label>Описание</label>
+        <textarea @bind="description" class="form-control" rows="3" placeholder="Необязательно"></textarea>
+    </div>
+    <button class="btn btn-success" @onclick="AddBookAsync">Сохранить книгу</button>
+</div>
+@code {
+    private string title = "";
+    private string author = "";
+    private string? isbn;
+    private int? year;
+    private string? description;
+    private string? message;
+    private bool isError;
+    private async Task AddBookAsync()
+    {
+        message = null;
+        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(author))
+        {
+            message = "Название и автор обязательны!";
+            isError = true;
+            return;
+        }
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, "api/books");
+            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+            request.Content = JsonContent.Create(new { title, author, isbn, year, description });
+            var response = await Http.SendAsync(request);
+            if (response.IsSuccessStatusCode)
+            {
+                message = $"Книга '{title}' успешно добавлена!";
+                isError = false;
+                title = ""; author = ""; isbn = null; year = null; description = null;
+            }
+            else if ((int)response.StatusCode == 400)
+            {
+                message = "Ошибка: Книга с таким ISBN уже существует!";
+                isError = true;
+            }
+            else
+            {
+                message = $"Ошибка сервера: {response.StatusCode}";
+                isError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Ошибка: {ex.Message}";
+            isError = true;
+        }
+    }
+}

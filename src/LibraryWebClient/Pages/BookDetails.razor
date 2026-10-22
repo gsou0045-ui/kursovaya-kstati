@@ -1,0 +1,131 @@
+@page "/book/{Id:int}"
+@using LibraryWebClient.Models
+@using LibraryWebClient.Services
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject UserSession Session
+@inject NavigationManager Nav
+@if (book == null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>@book.Title</h3>
+        <button class="btn btn-outline-secondary" @onclick="GoToBooks">Назад в каталог</button>
+    </div>
+    <p><strong>Автор:</strong> @book.Author</p>
+    <p><strong>ISBN:</strong> @book.Isbn</p>
+    <p><strong>Год:</strong> @book.Year</p>
+    <p><strong>Описание:</strong> @book.Description</p>
+    <hr />
+    <h4>Экземпляры в фонде</h4>
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 500px;">
+            @message
+            <button type="button" class="btn-close" @onclick="() => message = null"></button>
+        </div>
+    }
+    @if (Session.Role == "Admin")
+    {
+        <div class="card mb-3 bg-light shadow-sm" style="max-width: 500px;">
+            <div class="card-body">
+                <h6 class="card-title">Добавить новый экземпляр</h6>
+                <div class="input-group">
+                    <input @bind="newInventoryNumber" class="form-control" placeholder="Инвентарный номер (напр. INV-010)" />
+                    <button class="btn btn-success" @onclick="AddCopyAsync">Добавить</button>
+                </div>
+            </div>
+        </div>
+    }
+    @if (book.Copies.Count == 0)
+    {
+        <p class="text-muted">В библиотеке пока нет физических экземпляров этой книги.</p>
+    }
+    else
+    {
+        <table class="table table-sm table-bordered w-50 shadow-sm">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Инвентарный номер</th>
+                    <th>Статус</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in book.Copies)
+                {
+                    <tr>
+                        <td>@c.Id</td>
+                        <td>@c.InventoryNumber</td>
+                        <td>
+                            @if (c.Status == "Available") { <span class="badge bg-success">Доступен</span> }
+                            else if (c.Status == "Borrowed") { <span class="badge bg-warning text-dark">Выдан</span> }
+                            else if (c.Status == "Reserved") { <span class="badge bg-info text-dark">Зарезервирован</span> }
+                            else { <span class="badge bg-danger">Списан</span> }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+@code {
+    [Parameter]
+    public int Id { get; set; }
+    private BookDetails? book;
+    private string? message;
+    private bool isError;
+    private string newInventoryNumber = "";
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadBookAsync();
+    }
+    private void GoToBooks()
+    {
+        Nav.NavigateTo("books");
+    }
+    private async Task LoadBookAsync()
+    {
+        book = await Http.GetFromJsonAsync<BookDetails>($"api/books/{Id}");
+    }
+    private async Task AddCopyAsync()
+    {
+        if (string.IsNullOrWhiteSpace(newInventoryNumber)) return;
+
+        message = null;
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, $"api/copies?bookId={Id}");
+            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+            request.Content = JsonContent.Create(new { inventoryNumber = newInventoryNumber });
+
+            var response = await Http.SendAsync(request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                message = "Экземпляр успешно добавлен!";
+                isError = false;
+                newInventoryNumber = "";
+                await LoadBookAsync();
+            }
+            else if ((int)response.StatusCode == 400)
+            {
+                message = "Ошибка: экземпляр с таким номером уже существует!";
+                isError = true;
+            }
+            else
+            {
+                message = $"Ошибка: {response.StatusCode}";
+                isError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Ошибка: {ex.Message}";
+            isError = true;
+        }
+    }
+}

@@ -12,7 +12,10 @@ public class BookDetails
     public int Id {get;set;}
     public string Title {get;set;} = "";
     public string Author {get;set;} = "";
-    public List<CopyInfo> Copies {get;set;} = new();
+    public string? Isbn {get;set;}
+    public int? Year {get;set;}
+    public string? Description {get;set;}
+    public List<CopyInfo> Copies {get;set;} = new(); 
 }
 public class CopyInfo
 {
@@ -26,4 +29,10 @@ public class BorrowInfo
     public string BookTitle {get;set;} = "";
     public string InventoryNumber {get;set;} = "";
     public DateTime DueDate {get;set;}
+}
+public class CopyDto
+{
+    public int Id {get;set;}
+    public string InventoryNumber {get;set;} = "";
+    public string Status {get;set;} = "";
 }
