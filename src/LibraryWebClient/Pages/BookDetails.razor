@@ -100,10 +100,47 @@ else
             </tbody>
         </table>
     }
+    @if (Session.Role == "Admin")
+    {
+        <hr class="mt-4" />
+        <h4>Очередь на эту книгу</h4>
+        
+        @if (adminHolds == null)
+        {
+            <p>Загрузка...</p>
+        }
+        else if (adminHolds.Count == 0)
+        {
+            <p class="text-muted">На эту книгу нет очереди.</p>
+        }
+        else
+        {
+            <table class="table table-sm table-bordered w-75 shadow-sm align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Позиция</th>
+                        <th>Читатель</th>
+                        <th>Встал в очередь</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var h in adminHolds)
+                    {
+                        <tr>
+                            <td><span class="badge bg-warning text-dark">@h.OrderNumber</span></td>
+                            <td>@h.FullName (@h.Username)</td>
+                            <td>@h.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
 }
 @code {
     [Parameter] public int Id { get; set; }
     private BookFullData? book;
+    private List<AdminHoldInfo>? adminHolds;
     private string? message;
     private bool isError;
     private string newInventoryNumber = "";
@@ -121,6 +158,17 @@ else
     private async Task LoadBookAsync()
     {
         book = await Http.GetFromJsonAsync<BookFullData>($"api/books/{Id}");
+        if (Session.Role == "Admin")
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, $"api/holds/book/{Id}");
+            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+            var response = await Http.SendAsync(request);
+            
+            if (response.IsSuccessStatusCode)
+            {
+                adminHolds = await response.Content.ReadFromJsonAsync<List<AdminHoldInfo>>();
+            }
+        }
     }
     private void StartEdit()
     {
@@ -149,7 +197,7 @@ else
                 message = "Книга успешно обновлена!";
                 isError = false;
                 isEditing = false;
-                await LoadBookAsync(); // Перезагружаем данные
+                await LoadBookAsync();
             }
             else
             {
@@ -161,8 +209,6 @@ else
     }
     private async Task DeleteBookAsync()
     {
-        if (!await ConfirmAction("Вы уверены, что хотите удалить книгу?")) return;
-
         message = null;
         var request = new HttpRequestMessage(HttpMethod.Delete, $"api/books/{Id}");
         request.Headers.Add("X-User-Id", Session.UserId.ToString());
@@ -170,7 +216,7 @@ else
         var response = await Http.SendAsync(request);
         if (response.IsSuccessStatusCode)
         {
-            Nav.NavigateTo("books"); // Если удалили, возвращаемся в каталог
+            Nav.NavigateTo("books");
         }
         else if ((int)response.StatusCode == 400)
         {
@@ -185,8 +231,6 @@ else
     }
     private async Task DeleteCopyAsync(int copyId)
     {
-        if (!await ConfirmAction("Удалить этот экземпляр?")) return;
-
         message = null;
         var request = new HttpRequestMessage(HttpMethod.Delete, $"api/copies/{copyId}");
         request.Headers.Add("X-User-Id", Session.UserId.ToString());
@@ -196,7 +240,7 @@ else
         {
             message = "Экземпляр удалён.";
             isError = false;
-            await LoadBookAsync(); // Обновляем таблицу
+            await LoadBookAsync();
         }
         else if ((int)response.StatusCode == 400)
         {
@@ -224,9 +268,5 @@ else
             else { message = "Ошибка при добавлении (возможно, номер занят)"; isError = true; }
         }
         catch (Exception ex) { message = ex.Message; isError = true; }
-    }
-    private async Task<bool> ConfirmAction(string text)
-    {
-        return await Task.FromResult(true); 
     }
 }

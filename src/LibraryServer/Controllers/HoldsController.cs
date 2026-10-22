@@ -17,15 +17,19 @@ public class HoldsController : ControllerBase
     {
         int userId = CurrentUser.GetId(HttpContext);
         await using var tx = await _db.Database.BeginTransactionAsync();
+        
         var book = await _db.Books.FindAsync(dto.BookId);
         if (book is null)
             return NotFound(new {error = "Книга не найдена"});
+            
         var exists = await _db.HoldQueue
             .AnyAsync(h => h.UserId == userId && h.BookId == dto.BookId);
         if (exists)
             return Conflict(new { error = "Вы уже в очереди" });
+            
         var freeCopy = await _db.BookCopies
             .FirstOrDefaultAsync(c => c.BookId == dto.BookId && c.Status == CopyStatus.Available);
+            
         if (freeCopy is not null)
         {
             freeCopy.Status = CopyStatus.Borrowed;
@@ -108,7 +112,7 @@ public class HoldsController : ControllerBase
     // GET /api/holds/book/{bookId} — Admin (пока без проверки роли)
     [HttpGet("book/{bookId:int}")]
     // [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<List<HoldDto>>> GetByBook(int bookId)
+    public async Task<ActionResult<object>> GetByBook(int bookId)
     {
         var book = await _db.Books.FindAsync(bookId);
         if (book is null)
@@ -116,8 +120,18 @@ public class HoldsController : ControllerBase
         var items = await _db.HoldQueue
             .Where(h => h.BookId == bookId)
             .Include(h => h.Book)
+            .Include(h => h.User)
             .OrderBy(h => h.OrderNumber)
-            .Select(h => new HoldDto(h.Id, h.BookId, h.Book.Title, h.OrderNumber, h.CreatedAt))
+            .Select(h => new
+            {
+                h.Id,
+                h.BookId,
+                BookTitle = h.Book.Title,
+                h.OrderNumber,
+                h.CreatedAt,
+                Username = h.User.Username,
+                FullName = h.User.FullName
+            })
             .ToListAsync();
         return Ok(items);
     }

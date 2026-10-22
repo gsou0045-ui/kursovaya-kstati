@@ -51,3 +51,13 @@ public class HistoryEntry
     public DateTime Timestamp {get;set;}
     public string? Details {get;set;}
 }
+public class AdminHoldInfo
+{
+    public int Id {get;set;}
+    public int BookId {get;set;}
+    public string BookTitle {get;set;} = "";
+    public int OrderNumber {get;set;}
+    public DateTime CreatedAt {get;set;}
+    public string Username {get;set;} = "";
+    public string FullName {get;set;} = "";
+}
