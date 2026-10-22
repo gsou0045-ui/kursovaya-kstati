@@ -29,6 +29,7 @@
         </div>
     </div>
 </div>
+
 @if (books == null)
 {
     <p>Загрузка...</p>
@@ -97,6 +98,7 @@ else
     private bool isError;
     private string? searchTitle;
     private string? searchAuthor;
+
     protected override async Task OnInitializedAsync()
     {
         await LoadBooksAsync();
@@ -115,8 +117,14 @@ else
         message = null;
         try
         {
-            var details = await Http.GetFromJsonAsync<BookDetails>($"api/books/{bookId}");
-            var freeCopy = details?.Copies.FirstOrDefault(c => c.Status == "Available");
+            var details = await Http.GetFromJsonAsync<BookFullData>($"api/books/{bookId}");
+            if (details == null) 
+            {
+                message = "Не удалось загрузить данные о книге.";
+                isError = true;
+                return;
+            }
+            var freeCopy = details.Copies.FirstOrDefault(c => c.Status == "Available");
             if (freeCopy == null)
             {
                 message = "Свободных экземпляров нет. Встаньте в очередь.";
@@ -158,10 +166,8 @@ else
             var request = new HttpRequestMessage(HttpMethod.Post, "api/holds");
             request.Headers.Add("X-User-Id", Session.UserId.ToString());
             request.Content = JsonContent.Create(new { bookId });
-
             var response = await Http.SendAsync(request);
             var content = await response.Content.ReadAsStringAsync();
-
             if (response.IsSuccessStatusCode)
             {
                 if ((int)response.StatusCode == 200) 

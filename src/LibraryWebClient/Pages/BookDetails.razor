@@ -5,6 +5,7 @@
 @inject HttpClient Http
 @inject UserSession Session
 @inject NavigationManager Nav
+
 @if (book == null)
 {
     <p>Загрузка...</p>
@@ -75,7 +76,7 @@ else
 @code {
     [Parameter]
     public int Id { get; set; }
-    private BookDetails? book;
+    private BookFullData? book; 
     private string? message;
     private bool isError;
     private string newInventoryNumber = "";
@@ -89,7 +90,7 @@ else
     }
     private async Task LoadBookAsync()
     {
-        book = await Http.GetFromJsonAsync<BookDetails>($"api/books/{Id}");
+        book = await Http.GetFromJsonAsync<BookFullData>($"api/books/{Id}");
     }
     private async Task AddCopyAsync()
     {
@@ -101,9 +102,7 @@ else
             var request = new HttpRequestMessage(HttpMethod.Post, $"api/copies?bookId={Id}");
             request.Headers.Add("X-User-Id", Session.UserId.ToString());
             request.Content = JsonContent.Create(new { inventoryNumber = newInventoryNumber });
-
             var response = await Http.SendAsync(request);
-
             if (response.IsSuccessStatusCode)
             {
                 message = "Экземпляр успешно добавлен!";

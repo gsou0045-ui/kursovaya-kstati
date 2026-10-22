@@ -1,0 +1,102 @@
+@page "/my-holds"
+@using LibraryWebClient.Models
+@using LibraryWebClient.Services
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject UserSession Session
+<h3 class="mb-4">Мои очереди</h3>
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 600px;">
+        @message
+        <button type="button" class="btn-close" @onclick="() => message = null"></button>
+    </div>
+}
+@if (holds == null)
+{
+    <p>Загрузка...</p>
+}
+else if (holds.Count == 0)
+{
+    <p class="text-muted">Вы не стоите ни в одной очереди.</p>
+}
+else
+{
+    <table class="table table-striped table-hover shadow-sm w-75">
+        <thead class="table-dark">
+            <tr>
+                <th>Книга</th>
+                <th>Ваша позиция</th>
+                <th>Дата вставания</th>
+                <th>Действие</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var h in holds)
+            {
+                <tr class="align-middle">
+                    <td>@h.BookTitle</td>
+                    <td><span class="badge bg-info text-dark">@h.OrderNumber</span></td>
+                    <td>@h.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => CancelHoldAsync(h.Id)">
+                            Отменить
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+@code {
+    private List<HoldInfo>? holds;
+    private string? message;
+    private bool isError;
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Session.IsLoggedIn)
+        {
+            message = "Войдите в систему, чтобы увидеть свои очереди.";
+            isError = true;
+            return;
+        }
+        await LoadHoldsAsync();
+    }
+    private async Task LoadHoldsAsync()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "api/holds/my");
+        request.Headers.Add("X-User-Id", Session.UserId.ToString());
+        var response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            holds = await response.Content.ReadFromJsonAsync<List<HoldInfo>>();
+        }
+    }
+    private async Task CancelHoldAsync(int holdId)
+    {
+        message = null;
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Delete, $"api/holds/{holdId}");
+            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+
+            var response = await Http.SendAsync(request);
+            if (response.IsSuccessStatusCode)
+            {
+                message = "Вы успешно вышли из очереди.";
+                isError = false;
+                await LoadHoldsAsync(); // Обновляем таблицу
+            }
+            else
+            {
+                message = $"Ошибка: {response.StatusCode}";
+                isError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Ошибка: {ex.Message}";
+            isError = true;
+        }
+    }
+}

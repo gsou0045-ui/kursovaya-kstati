@@ -7,7 +7,7 @@ public class BookListItem
     public int TotalCopies {get;set;}
     public int AvailableCopies {get;set;}
 }
-public class BookDetails
+public class BookFullData
 {
     public int Id {get;set;}
     public string Title {get;set;} = "";
@@ -35,4 +35,12 @@ public class CopyDto
     public int Id {get;set;}
     public string InventoryNumber {get;set;} = "";
     public string Status {get;set;} = "";
+}
+public class HoldInfo
+{
+    public int Id {get;set;}
+    public int BookId {get;set;}
+    public string BookTitle {get;set;} = "";
+    public int OrderNumber {get;set;}
+    public DateTime CreatedAt {get;set;}
 }
