@@ -62,6 +62,7 @@ else
             </div>
         </div>
     }
+
     @if (book.Copies.Count == 0)
     {
         <p class="text-muted">В библиотеке пока нет физических экземпляров этой книги.</p>
@@ -92,6 +93,12 @@ else
                         @if (Session.Role == "Admin")
                         {
                             <td>
+                                @if (c.Status == "Reserved")
+                                {
+                                    <button class="btn btn-sm btn-outline-warning me-2" @onclick="() => CancelReserveAsync(c.Id)" title="Снять резерв">
+                                        Снять резерв
+                                    </button>
+                                }
                                 <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteCopyAsync(c.Id)">Удалить</button>
                             </td>
                         }
@@ -140,7 +147,7 @@ else
 @code {
     [Parameter] public int Id { get; set; }
     private BookFullData? book;
-    private List<AdminHoldInfo>? adminHolds;
+    private List<AdminHoldInfo>? adminHolds; 
     private string? message;
     private bool isError;
     private string newInventoryNumber = "";
@@ -190,7 +197,6 @@ else
             request.Content = JsonContent.Create(new { 
                 title = editTitle, author = editAuthor, isbn = editIsbn, year = editYear, description = editDescription 
             });
-
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
@@ -212,7 +218,6 @@ else
         message = null;
         var request = new HttpRequestMessage(HttpMethod.Delete, $"api/books/{Id}");
         request.Headers.Add("X-User-Id", Session.UserId.ToString());
-        
         var response = await Http.SendAsync(request);
         if (response.IsSuccessStatusCode)
         {
@@ -257,6 +262,7 @@ else
             var request = new HttpRequestMessage(HttpMethod.Post, $"api/copies?bookId={Id}");
             request.Headers.Add("X-User-Id", Session.UserId.ToString());
             request.Content = JsonContent.Create(new { inventoryNumber = newInventoryNumber });
+
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
@@ -268,5 +274,32 @@ else
             else { message = "Ошибка при добавлении (возможно, номер занят)"; isError = true; }
         }
         catch (Exception ex) { message = ex.Message; isError = true; }
+    }
+    private async Task CancelReserveAsync(int copyId)
+    {
+        message = null;
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Patch, $"api/copies/{copyId}/cancel-reserve");
+            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+            var response = await Http.SendAsync(request);
+            if (response.IsSuccessStatusCode)
+            {
+                message = "Резерв успешно снят!";
+                isError = false;
+                await LoadBookAsync();
+            }
+            else
+            {
+                var err = await response.Content.ReadAsStringAsync();
+                message = $"Ошибка: {err}";
+                isError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Ошибка: {ex.Message}";
+            isError = true;
+        }
     }
 }
