@@ -1,0 +1,82 @@
+@page "/register"
+@using LibraryWebClient.Services
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject UserSession Session
+@inject NavigationManager Nav
+<h3 class="mb-4">Регистрация</h3>
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 400px;">
+        @message
+        <button type="button" class="btn-close" @onclick="() => message = null"></button>
+    </div>
+}
+<div style="max-width: 400px;">
+    <div class="mb-3">
+        <label>Логин *</label>
+        <input @bind="username" class="form-control" placeholder="Придумайте логин" />
+    </div>
+    <div class="mb-3">
+        <label>Пароль *</label>
+        <input @bind="password" type="password" class="form-control" placeholder="Минимум 6 символов" />
+    </div>
+    <div class="mb-3">
+        <label>ФИО *</label>
+        <input @bind="fullName" class="form-control" placeholder="Иванов Иван Иванович" />
+    </div>
+    <button class="btn btn-success" @onclick="RegisterAsync">Зарегистрироваться</button>
+    <a href="login" class="btn btn-link">Уже есть аккаунт? Войти</a>
+</div>
+@code {
+    private string username = "";
+    private string password = "";
+    private string fullName = "";
+    private string? message;
+    private bool isError;
+    private async Task RegisterAsync()
+    {
+        message = null;
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(fullName))
+        {
+            message = "Заполните все поля!";
+            isError = true;
+            return;
+        }
+        try
+        {
+            var resp = await Http.PostAsJsonAsync("api/auth/register", new { username, password, fullName });
+            
+            if (resp.IsSuccessStatusCode)
+            {
+                var data = await resp.Content.ReadFromJsonAsync<LoginResponse>();
+                if (data != null)
+                {
+                    Session.Login(data.UserId, data.Username, data.Role);
+                    Nav.NavigateTo("books");
+                }
+            }
+            else if ((int)resp.StatusCode == 400)
+            {
+                message = "Ошибка: Логин уже занят или неверные данные.";
+                isError = true;
+            }
+            else
+            {
+                message = $"Ошибка сервера: {resp.StatusCode}";
+                isError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Ошибка: {ex.Message}";
+            isError = true;
+        }
+    }
+    public class LoginResponse
+    {
+        public int UserId {get;set;}
+        public string Username {get;set;} = "";
+        public string Role {get;set;} = "";
+    }
+}
