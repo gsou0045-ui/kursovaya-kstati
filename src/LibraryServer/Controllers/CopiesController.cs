@@ -87,4 +87,47 @@ public class CopiesController : ControllerBase
         await _db.SaveChangesAsync();
         return NoContent();
     }
+        // PATCH /api/copies/{id}/cancel-reserve — Admin
+    [HttpPatch("{id:int}/cancel-reserve")]
+    // TODO: вернуть после JWT
+    // [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> CancelReserve(int id)
+    {
+        var copy = await _db.BookCopies
+            .Include(c => c.Book)
+            .FirstOrDefaultAsync(c => c.Id == id);
+        if (copy is null)
+            return NotFound(new { error = "Экземпляр не найден" });
+        if (copy.Status != CopyStatus.Reserved)
+            return BadRequest(new { error = "Экземпляр не зарезервирован" });
+        copy.ReservedForUserId = null;
+        copy.ReservedUntil = null;
+        copy.Status = CopyStatus.Available;
+        var nextHold = await _db.HoldQueue
+            .Where(h => h.BookId == copy.BookId)
+            .OrderBy(h => h.OrderNumber)
+            .Include(h => h.User)
+            .FirstOrDefaultAsync();
+        if (nextHold is not null)
+        {
+            copy.Status = CopyStatus.Reserved;
+            copy.ReservedForUserId = nextHold.UserId;
+            copy.ReservedUntil = DateTime.UtcNow.AddHours(48);
+            _db.HoldQueue.Remove(nextHold);
+            _db.History.Add(new History
+            {
+                UserId = nextHold.UserId,
+                ActionType = ActionType.HoldRemove,
+                Details = $"Резерв принудительно передан для книги \"{copy.Book.Title}\""
+            });
+        }
+        _db.History.Add(new History
+        {
+            UserId = CurrentUser.GetId(HttpContext), // Админ
+            ActionType = ActionType.CopyStatusChange,
+            Details = $"Администратор снял резерв с экземпляра {copy.InventoryNumber}"
+        });
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "Резерв снят" });
+    }
 }
