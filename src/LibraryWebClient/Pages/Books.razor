@@ -47,6 +47,7 @@ else
                     @if (!string.IsNullOrEmpty(b.CoverImageUrl))
                     {
                         <img src="@b.CoverImageUrl" class="card-img-top" alt="Обложка" 
+                            referrerpolicy="no-referrer"
                             style="height: 350px; object-fit: cover; border-top-left-radius: 10px; border-top-right-radius: 10px;"
                             onerror="this.src='https://via.placeholder.com/350x500?text=Нет+обложки';">
                     }
