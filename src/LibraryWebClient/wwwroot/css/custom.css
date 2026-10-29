@@ -17,3 +17,10 @@
 .btn-primary:hover {
     background-color: #141a3b;
 }
+.book-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.book-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
+}

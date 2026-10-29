@@ -25,7 +25,8 @@ public class BooksController : ControllerBase
             .Select(b => new BookListItemDto(
                 b.Id, b.Title, b.Author, b.ISBN, b.Year,
                 b.Copies.Count,
-                b.Copies.Count(c => c.Status == CopyStatus.Available)))
+                b.Copies.Count(c => c.Status == CopyStatus.Available),
+                b.CoverImageUrl, b.InternationalTitle, b.AverageRating, b.BorrowCount))
             .ToListAsync();
         return Ok(items);
     }
@@ -34,29 +35,33 @@ public class BooksController : ControllerBase
     public async Task<ActionResult<BookDetailsDto>> Get(int id)
     {
         var book = await _db.Books.Include(b => b.Copies).FirstOrDefaultAsync(b => b.Id == id);
-        if (book is null) return NotFound(new {error = "Книга не найдена"});
+        if (book is null) return NotFound(new { error = "Книга не найдена" });
         return Ok(new BookDetailsDto(
             book.Id, book.Title, book.Author, book.ISBN, book.Year, book.Description,
             book.Copies.Select(c => new CopyDto(
                 c.Id, c.InventoryNumber, c.Status.ToString(),
-                c.ReservedForUserId, c.ReservedUntil)).ToList()));
+                c.ReservedForUserId, c.ReservedUntil)).ToList(),
+            book.CoverImageUrl, book.InternationalTitle, book.ExternalLink, book.AverageRating, book.BorrowCount));
     }
     [HttpPost]
     // [Authorize(Roles = "Admin")]
     public async Task<ActionResult<BookDetailsDto>> Create(BookCreateDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Title) || string.IsNullOrWhiteSpace(dto.Author))
-            return BadRequest(new {error = "Title и Author обязательны"});
+            return BadRequest(new { error = "Title и Author обязательны" });
         if (!string.IsNullOrWhiteSpace(dto.ISBN) &&
             await _db.Books.AnyAsync(b => b.ISBN == dto.ISBN))
-            return BadRequest(new {error = "Книга с таким ISBN уже есть"});
+            return BadRequest(new { error = "Книга с таким ISBN уже есть" });
         var book = new Book
         {
             Title = dto.Title,
             Author = dto.Author,
             ISBN = string.IsNullOrWhiteSpace(dto.ISBN) ? null : dto.ISBN,
             Year = dto.Year,
-            Description = dto.Description
+            Description = dto.Description,
+            CoverImageUrl = dto.CoverImageUrl,
+            InternationalTitle = dto.InternationalTitle,
+            ExternalLink = dto.ExternalLink
         };
         _db.Books.Add(book);
         await _db.SaveChangesAsync();
@@ -67,24 +72,27 @@ public class BooksController : ControllerBase
             Details = $"Добавлена книга \"{book.Title}\""
         });
         await _db.SaveChangesAsync();
-        return CreatedAtAction(nameof(Get), new {id = book.Id},
+        return CreatedAtAction(nameof(Get), new { id = book.Id },
             new BookDetailsDto(book.Id, book.Title, book.Author, book.ISBN, book.Year,
-                book.Description, new()));
+                book.Description, new(), book.CoverImageUrl, book.InternationalTitle, book.ExternalLink, book.AverageRating, book.BorrowCount));
     }
     [HttpPut("{id:int}")]
     // [Authorize(Roles = "Admin")]
     public async Task<ActionResult<BookDetailsDto>> Update(int id, BookUpdateDto dto)
     {
         var book = await _db.Books.Include(b => b.Copies).FirstOrDefaultAsync(b => b.Id == id);
-        if (book is null) return NotFound(new {error = "Книга не найдена"});
+        if (book is null) return NotFound(new { error = "Книга не найдена" });
         if (!string.IsNullOrWhiteSpace(dto.ISBN) &&
             await _db.Books.AnyAsync(b => b.ISBN == dto.ISBN && b.Id != id))
-            return BadRequest(new {error = "ISBN занят другой книгой"});
+            return BadRequest(new { error = "ISBN занят другой книгой" });
         book.Title = dto.Title;
         book.Author = dto.Author;
         book.ISBN = string.IsNullOrWhiteSpace(dto.ISBN) ? null : dto.ISBN;
         book.Year = dto.Year;
         book.Description = dto.Description;
+        book.CoverImageUrl = dto.CoverImageUrl;
+        book.InternationalTitle = dto.InternationalTitle;
+        book.ExternalLink = dto.ExternalLink;
         _db.History.Add(new History
         {
             UserId = CurrentUser.GetId(HttpContext),
@@ -92,30 +100,24 @@ public class BooksController : ControllerBase
             Details = $"Обновлена книга \"{book.Title}\""
         });
         await _db.SaveChangesAsync();
-
         return Ok(new BookDetailsDto(
             book.Id, book.Title, book.Author, book.ISBN, book.Year, book.Description,
             book.Copies.Select(c => new CopyDto(c.Id, c.InventoryNumber, c.Status.ToString(),
-                c.ReservedForUserId, c.ReservedUntil)).ToList()));
+                c.ReservedForUserId, c.ReservedUntil)).ToList(),
+            book.CoverImageUrl, book.InternationalTitle, book.ExternalLink, book.AverageRating, book.BorrowCount));
     }
     [HttpDelete("{id:int}")]
     // [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
-        var book = await _db.Books
-            .Include(b => b.Copies)
-            .Include(b => b.Holds)
-            .FirstOrDefaultAsync(b => b.Id == id);
-        if (book is null) return NotFound(new {error = "Книга не найдена"});
-        var activeBorrows = await _db.Borrows
-            .Where(br => br.Copy.BookId == id && br.ReturnedAt == null)
-            .AnyAsync();
-        if (activeBorrows)
-            return BadRequest(new {error = "Нельзя удалить книгу с активными выдачами"});
+        var book = await _db.Books.Include(b => b.Copies).Include(b => b.Holds).FirstOrDefaultAsync(b => b.Id == id);
+        if (book is null) return NotFound(new { error = "Книга не найдена" });
+        var activeBorrows = await _db.Borrows.Where(br => br.Copy.BookId == id && br.ReturnedAt == null).AnyAsync();
+        if (activeBorrows) return BadRequest(new { error = "Нельзя удалить книгу с активными выдачами" });
         if (book.Copies.Any(c => c.Status == CopyStatus.Reserved))
-            return BadRequest(new {error = "Нельзя удалить книгу с активными резервами"});
+            return BadRequest(new { error = "Нельзя удалить книгу с активными резервами" });
         if (book.Holds.Any())
-            return BadRequest(new {error = "Нельзя удалить книгу с активной очередью"});
+            return BadRequest(new { error = "Нельзя удалить книгу с активной очередью" });
         _db.Books.Remove(book);
         _db.History.Add(new History
         {

@@ -1,21 +1,30 @@
 namespace LibraryWebClient.Models;
 public class BookListItem
 {
-    public int Id {get;set;}
-    public string Title {get;set;} = "";
-    public string Author {get;set;} = "";
-    public int TotalCopies {get;set;}
-    public int AvailableCopies {get;set;}
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public string Author { get; set; } = "";
+    public int TotalCopies { get; set; }
+    public int AvailableCopies { get; set; }
+    public string? CoverImageUrl { get; set; }
+    public string? InternationalTitle { get; set; }
+    public double AverageRating { get; set; }
+    public int BorrowCount { get; set; }
 }
 public class BookFullData
 {
-    public int Id {get;set;}
-    public string Title {get;set;} = "";
-    public string Author {get;set;} = "";
-    public string? Isbn {get;set;}
-    public int? Year {get;set;}
-    public string? Description {get;set;}
-    public List<CopyInfo> Copies {get;set;} = new(); 
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public string Author { get; set; } = "";
+    public string? Isbn { get; set; }
+    public int? Year { get; set; }
+    public string? Description { get; set; }
+    public List<CopyInfo> Copies { get; set; } = new(); 
+    public string? CoverImageUrl { get; set; }
+    public string? InternationalTitle { get; set; }
+    public string? ExternalLink { get; set; }
+    public double AverageRating { get; set; }
+    public int BorrowCount { get; set; }
 }
 public class CopyInfo
 {
