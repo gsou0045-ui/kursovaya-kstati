@@ -128,4 +128,23 @@ public class BooksController : ControllerBase
         await _db.SaveChangesAsync();
         return NoContent();
     }
+        [HttpPost("{id:int}/rate")]
+    // [Authorize] // Включим позже
+    public async Task<IActionResult> Rate(int id, [FromBody] RateDto dto)
+    {
+        var book = await _db.Books.FindAsync(id);
+        if (book is null) return NotFound(new { error = "Книга не найдена" });
+
+        if (dto.Rating < 1 || dto.Rating > 5)
+            return BadRequest(new { error = "Оценка должна быть от 1 до 5" });
+
+        // Формула нового среднего: (Старое_среднее * Кол-во + Новая_оценка) / (Кол-во + 1)
+        double newAverage = ((book.AverageRating * book.RatingCount) + dto.Rating) / (book.RatingCount + 1);
+        
+        book.AverageRating = Math.Round(newAverage, 1);
+        book.RatingCount++;
+
+        await _db.SaveChangesAsync();
+        return Ok(new { averageRating = book.AverageRating, ratingCount = book.RatingCount });
+    }
 }

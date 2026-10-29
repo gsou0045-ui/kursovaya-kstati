@@ -15,4 +15,5 @@ public class Book
     public DateTime CreatedAt {get;set;} = DateTime.UtcNow;
     public ICollection<BookCopy> Copies {get;set;} = new List<BookCopy>();
     public ICollection<HoldQueue> Holds {get;set;} = new List<HoldQueue>();
+    public int RatingCount {get;set;} = 0;
 }

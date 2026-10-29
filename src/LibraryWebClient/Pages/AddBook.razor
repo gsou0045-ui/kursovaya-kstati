@@ -3,8 +3,7 @@
 @using System.Net.Http.Json
 @inject HttpClient Http
 @inject UserSession Session
-@inject NavigationManager Nav
-<h3>Добавить новую книгу</h3>
+<h3 class="mb-4 fw-bold">Добавить новую книгу</h3>
 @if (!string.IsNullOrEmpty(message))
 {
     <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 500px;">
@@ -14,26 +13,38 @@
 }
 <div style="max-width: 500px;">
     <div class="mb-3">
-        <label>Название *</label>
+        <label class="fw-bold">Название *</label>
         <input @bind="title" class="form-control" placeholder="Введите название" />
     </div>
     <div class="mb-3">
-        <label>Автор *</label>
+        <label class="fw-bold">Международное название</label>
+        <input @bind="internationalTitle" class="form-control" placeholder="Необязательно" />
+    </div>
+    <div class="mb-3">
+        <label class="fw-bold">Автор *</label>
         <input @bind="author" class="form-control" placeholder="Введите автора" />
     </div>
     <div class="mb-3">
-        <label>ISBN</label>
+        <label class="fw-bold">ISBN</label>
         <input @bind="isbn" class="form-control" placeholder="Необязательно" />
     </div>
     <div class="mb-3">
-        <label>Год издания</label>
+        <label class="fw-bold">Год издания</label>
         <input @bind="year" type="number" class="form-control" placeholder="Необязательно" />
     </div>
     <div class="mb-3">
-        <label>Описание</label>
+        <label class="fw-bold">Ссылка на обложку (локальная или внешняя)</label>
+        <input @bind="coverImageUrl" class="form-control" placeholder="/images/covers/... или https://..." />
+    </div>
+    <div class="mb-3">
+        <label class="fw-bold">Ссылка на внешний ресурс</label>
+        <input @bind="externalLink" class="form-control" placeholder="Необязательно" />
+    </div>
+    <div class="mb-3">
+        <label class="fw-bold">Описание</label>
         <textarea @bind="description" class="form-control" rows="3" placeholder="Необязательно"></textarea>
     </div>
-    <button class="btn btn-primary" @onclick="AddBookAsync">Сохранить книгу</button>
+    <button class="btn btn-primary fw-bold" @onclick="AddBookAsync">Сохранить книгу</button>
 </div>
 @code {
     private string title = "";
@@ -41,6 +52,9 @@
     private string? isbn;
     private int? year;
     private string? description;
+    private string? coverImageUrl;
+    private string? internationalTitle;
+    private string? externalLink;
     private string? message;
     private bool isError;
     private async Task AddBookAsync()
@@ -56,13 +70,17 @@
         {
             var request = new HttpRequestMessage(HttpMethod.Post, "api/books");
             request.Headers.Add("X-User-Id", Session.UserId.ToString());
-            request.Content = JsonContent.Create(new { title, author, isbn, year, description });
+            request.Content = JsonContent.Create(new { 
+                title, author, isbn, year, description, 
+                coverImageUrl, internationalTitle, externalLink 
+            });
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
                 message = $"Книга '{title}' успешно добавлена!";
                 isError = false;
                 title = ""; author = ""; isbn = null; year = null; description = null;
+                coverImageUrl = null; internationalTitle = null; externalLink = null;
             }
             else if ((int)response.StatusCode == 400)
             {

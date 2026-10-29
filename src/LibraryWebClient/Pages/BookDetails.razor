@@ -5,6 +5,7 @@
 @inject HttpClient Http
 @inject UserSession Session
 @inject NavigationManager Nav
+
 @if (book == null)
 {
     <p>Загрузка...</p>
@@ -15,6 +16,7 @@ else
         <h3 class="fw-bold">@(isEditing ? "Редактирование книги" : "Информация о книге")</h3>
         <button class="btn btn-outline-secondary" @onclick="GoToBooks">Назад в каталог</button>
     </div>
+
     @if (!string.IsNullOrEmpty(message))
     {
         <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 800px;">
@@ -28,35 +30,35 @@ else
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">Название</label>
+                        <label class="form-label fw-bold">Название</label>
                         <input @bind="editTitle" class="form-control" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Международное название</label>
+                        <label class="form-label fw-bold">Международное название</label>
                         <input @bind="editInternationalTitle" class="form-control" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Автор</label>
+                        <label class="form-label fw-bold">Автор</label>
                         <input @bind="editAuthor" class="form-control" />
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Год</label>
+                        <label class="form-label fw-bold">Год</label>
                         <input @bind="editYear" type="number" class="form-control" />
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">ISBN</label>
+                        <label class="form-label fw-bold">ISBN</label>
                         <input @bind="editIsbn" class="form-control" />
                     </div>
                     <div class="col-12">
-                        <label class="form-label">Ссылка на обложку (URL картинки)</label>
-                        <input @bind="editCoverImageUrl" class="form-control" placeholder="https://..." />
+                        <label class="form-label fw-bold">Ссылка на обложку</label>
+                        <input @bind="editCoverImageUrl" class="form-control" placeholder="/images/covers/... или https://..." />
                     </div>
                     <div class="col-12">
-                        <label class="form-label">Ссылка на внешний ресурс (Википедия и т.д.)</label>
+                        <label class="form-label fw-bold">Ссылка на внешний ресурс</label>
                         <input @bind="editExternalLink" class="form-control" placeholder="https://..." />
                     </div>
                     <div class="col-12">
-                        <label class="form-label">Описание</label>
+                        <label class="form-label fw-bold">Описание</label>
                         <textarea @bind="editDescription" class="form-control" rows="4"></textarea>
                     </div>
                 </div>
@@ -92,6 +94,19 @@ else
                     <span class="badge bg-warning text-dark fs-6 me-2"><i class="bi bi-star-fill"></i> @book.AverageRating.ToString("0.0")</span>
                     <span class="badge bg-light text-dark border fs-6"><i class="bi bi-book"></i> Выдавалась @book.BorrowCount раз</span>
                 </div>
+                @if (Session.IsLoggedIn)
+                {
+                    <div class="mb-4 d-flex align-items-center">
+                        <span class="me-2 text-muted small fw-bold">Оцените книгу:</span>
+                        @for (int i = 1; i <= 5; i++)
+                        {
+                            var starValue = i;
+                            <button class="btn btn-sm text-warning p-0 me-1" @onclick="() => RateBookAsync(starValue)" title="Оценить на @starValue">
+                                <i class="bi bi-star-fill fs-4"></i>
+                            </button>
+                        }
+                    </div>
+                }
                 <ul class="list-group list-group-flush mb-4">
                     <li class="list-group-item"><strong>Автор:</strong> @book.Author</li>
                     <li class="list-group-item"><strong>Год издания:</strong> @(book.Year?.ToString() ?? "Не указан")</li>
@@ -131,7 +146,7 @@ else
         }
         @if (book.Copies.Count == 0)
         {
-            <p class="text-muted">В библиотеке пока нет экземпляров этой книги.</p>
+            <p class="text-muted">В библиотеке пока нет физических экземпляров этой книги.</p>
         }
         else
         {
@@ -276,6 +291,7 @@ else
                 internationalTitle = editInternationalTitle,
                 externalLink = editExternalLink
             });
+
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
@@ -290,7 +306,7 @@ else
                 isError = true;
             }
         }
-        catch (Exception ex) { message = ex.Message; isError = true; }
+        catch (Exception ex) {message = ex.Message; isError = true;}
     }
     private async Task DeleteBookAsync()
     {
@@ -318,7 +334,6 @@ else
         message = null;
         var request = new HttpRequestMessage(HttpMethod.Delete, $"api/copies/{copyId}");
         request.Headers.Add("X-User-Id", Session.UserId.ToString());
-        
         var response = await Http.SendAsync(request);
         if (response.IsSuccessStatusCode)
         {
@@ -340,7 +355,7 @@ else
         {
             var request = new HttpRequestMessage(HttpMethod.Post, $"api/copies?bookId={Id}");
             request.Headers.Add("X-User-Id", Session.UserId.ToString());
-            request.Content = JsonContent.Create(new { inventoryNumber = newInventoryNumber });
+            request.Content = JsonContent.Create(new {inventoryNumber = newInventoryNumber});
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
@@ -349,9 +364,9 @@ else
                 newInventoryNumber = "";
                 await LoadBookAsync();
             }
-            else { message = "Ошибка при добавлении (возможно, номер занят)"; isError = true; }
+            else {message = "Ошибка при добавлении (возможно, номер занят)"; isError = true;}
         }
-        catch (Exception ex) { message = ex.Message; isError = true; }
+        catch (Exception ex) {message = ex.Message; isError = true;}
     }
     private async Task CancelReserveAsync(int copyId)
     {
@@ -378,6 +393,26 @@ else
         catch (Exception ex)
         {
             message = $"Ошибка: {ex.Message}";
+            isError = true;
+        }
+    }
+    private async Task RateBookAsync(int rating)
+    {
+        message = null;
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, $"api/books/{Id}/rate");
+            request.Content = JsonContent.Create(new { rating });
+
+            var response = await Http.SendAsync(request);
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadBookAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Ошибка оценки: {ex.Message}";
             isError = true;
         }
     }

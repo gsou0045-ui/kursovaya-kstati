@@ -36,6 +36,7 @@ public class BorrowsController : ControllerBase
         if (copy.Status != CopyStatus.Available && copy.Status != CopyStatus.Reserved)
             return Conflict(new {error = "Экземпляр недоступен"});
         copy.Status = CopyStatus.Borrowed;
+        copy.Book.BorrowCount++;
         copy.ReservedForUserId = null;
         copy.ReservedUntil = null;
         var borrow = new Borrow

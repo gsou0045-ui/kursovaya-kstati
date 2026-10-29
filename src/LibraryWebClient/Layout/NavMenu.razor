@@ -1,5 +1,6 @@
 ﻿@inject LibraryWebClient.Services.UserSession Session
 @implements IDisposable
+
 <div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="">Библиотека</a>
@@ -9,64 +10,73 @@
     </div>
 </div>
 <div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-    <nav class="flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Главная
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="books">
-                <span class="bi bi-book-fill-nav-menu" aria-hidden="true"></span> Каталог книг
-            </NavLink>
-        </div>
-        @if (Session.IsLoggedIn)
-        {
+    <nav class="flex-column d-flex h-100">
+        <div class="flex-grow-1">
             <div class="nav-item px-3">
-                <NavLink class="nav-link" href="my-borrows">
-                    <span class="bi bi-journal-check" aria-hidden="true"></span> Мои выдачи
+                <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Главная
                 </NavLink>
             </div>
             <div class="nav-item px-3">
-                <NavLink class="nav-link" href="my-holds">
-                    <span class="bi bi-hourglass-split" aria-hidden="true"></span> Мои очереди
-                </NavLink>
-            </div>
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="history">
-                    <span class="bi bi-clock-history" aria-hidden="true"></span> История
-                </NavLink>
-            </div>
-            @if (Session.Role == "Admin")
-            {
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="add-book">
-                        <span class="bi bi-plus-circle" aria-hidden="true"></span> Добавить книгу
-                    </NavLink>
-                </div>
-            }
-            <div class="nav-item px-3 mt-3">
-                <span class="text-light">Вы вошли как: <br/><b>@Session.Username</b> (@Session.Role)</span>
-            </div>
-            
-            <div class="nav-item px-3 mt-1">
-                <NavLink class="nav-link" href="change-password">
-                    <span class="bi bi-key" aria-hidden="true"></span> Сменить пароль
+                <NavLink class="nav-link" href="books">
+                    <span class="bi bi-book-fill-nav-menu" aria-hidden="true"></span> Каталог книг
                 </NavLink>
             </div>
 
-            <div class="nav-item px-3 mt-2">
-                <button class="btn btn-outline-light btn-sm" @onclick="Logout">Выйти</button>
-            </div>
-        }
-        else
-        {
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="login">
-                    <span class="bi bi-person-fill-nav-menu" aria-hidden="true"></span> Вход
-                </NavLink>
-            </div>
-        }
+            @if (Session.IsLoggedIn)
+            {
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="my-borrows">
+                        <span class="bi bi-journal-check" aria-hidden="true"></span> Мои выдачи
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="my-holds">
+                        <span class="bi bi-hourglass-split" aria-hidden="true"></span> Мои очереди
+                    </NavLink>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="history">
+                        <span class="bi bi-clock-history" aria-hidden="true"></span> История
+                    </NavLink>
+                </div>
+
+                @if (Session.Role == "Admin")
+                {
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="add-book">
+                            <span class="bi bi-plus-circle" aria-hidden="true"></span> Добавить книгу
+                        </NavLink>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="login">
+                        <span class="bi bi-person-fill-nav-menu" aria-hidden="true"></span> Вход
+                    </NavLink>
+                </div>
+            }
+        </div>
+        <div class="mt-auto pb-3 border-top border-secondary pt-3">
+            @if (Session.IsLoggedIn)
+            {
+                <div class="nav-item px-3 mb-2">
+                    <span class="text-light small">Вы вошли как:<br/><b>@Session.Username</b> (@Session.Role)</span>
+                </div>
+                <div class="nav-item px-3 mb-3">
+                    <NavLink class="nav-link p-0" href="change-password">Сменить пароль</NavLink>
+                </div>
+                
+                <div class="d-flex gap-1 px-3">
+                    <button class="btn btn-outline-danger btn-sm flex-grow-1 fw-bold" @onclick="Logout">Выйти</button>
+                    <a href="aquarium" class="btn btn-outline-info btn-sm p-0 d-flex align-items-center justify-content-center" style="width: 31px; height: 31px;" title="Цифровой Аквариум">
+                        <i class="bi bi-water"></i>
+                    </a>
+                </div>
+            }
+        </div>
     </nav>
 </div>
 @code {

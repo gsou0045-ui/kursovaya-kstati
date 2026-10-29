@@ -50,3 +50,4 @@ public record HoldCreateResultDto(
     int HoldId,
     int Position,
     string? Message);
+public record RateDto(int Rating);

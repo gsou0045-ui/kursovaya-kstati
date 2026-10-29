@@ -33,6 +33,7 @@ public class HoldsController : ControllerBase
         if (freeCopy is not null)
         {
             freeCopy.Status = CopyStatus.Borrowed;
+            book.BorrowCount++;
             var borrow = new Borrow
             {
                 CopyId = freeCopy.Id,

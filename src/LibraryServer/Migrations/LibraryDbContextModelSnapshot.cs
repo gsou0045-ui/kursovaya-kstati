@@ -53,6 +53,9 @@ namespace LibraryServer.Migrations
                     b.Property<string>("InternationalTitle")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("RatingCount")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
