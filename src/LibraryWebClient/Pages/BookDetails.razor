@@ -5,7 +5,6 @@
 @inject HttpClient Http
 @inject UserSession Session
 @inject NavigationManager Nav
-
 @if (book == null)
 {
     <p>Загрузка...</p>
@@ -16,7 +15,6 @@ else
         <h3 class="fw-bold">@(isEditing ? "Редактирование книги" : "Информация о книге")</h3>
         <button class="btn btn-outline-secondary" @onclick="GoToBooks">Назад в каталог</button>
     </div>
-
     @if (!string.IsNullOrEmpty(message))
     {
         <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 800px;">
@@ -90,13 +88,13 @@ else
                 {
                     <h5 class="text-muted fst-italic mb-4">@book.InternationalTitle</h5>
                 }
-                <div class="mb-4">
+                <div class="mb-3">
                     <span class="badge bg-warning text-dark fs-6 me-2"><i class="bi bi-star-fill"></i> @book.AverageRating.ToString("0.0")</span>
                     <span class="badge bg-light text-dark border fs-6"><i class="bi bi-book"></i> Выдавалась @book.BorrowCount раз</span>
                 </div>
                 @if (Session.IsLoggedIn)
                 {
-                    <div class="mb-4 d-flex align-items-center">
+                    <div class="mb-4 d-flex align-items-center bg-light p-2 rounded shadow-sm border" style="max-width: fit-content;">
                         <span class="me-2 text-muted small fw-bold">Оцените книгу:</span>
                         @for (int i = 1; i <= 5; i++)
                         {
@@ -131,7 +129,7 @@ else
             </div>
         </div>
         <hr class="mb-4" />
-        <h4 class="fw-bold mb-3">Экземпляры в фонде</h4>
+        <h4 class="fw-bold mb-3">Экземпляры в фонде</h4>       
         @if (Session.Role == "Admin" && !isEditing)
         {
             <div class="card mb-4 bg-light shadow-sm border-0" style="max-width: 500px;">
@@ -254,7 +252,7 @@ else
         {
             var request = new HttpRequestMessage(HttpMethod.Get, $"api/holds/book/{Id}");
             request.Headers.Add("X-User-Id", Session.UserId.ToString());
-            var response = await Http.SendAsync(request);
+            var response = await Http.SendAsync(request);          
             if (response.IsSuccessStatusCode)
             {
                 adminHolds = await response.Content.ReadFromJsonAsync<List<AdminHoldInfo>>();
@@ -291,7 +289,6 @@ else
                 internationalTitle = editInternationalTitle,
                 externalLink = editExternalLink
             });
-
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
@@ -306,13 +303,14 @@ else
                 isError = true;
             }
         }
-        catch (Exception ex) {message = ex.Message; isError = true;}
+        catch (Exception ex) { message = ex.Message; isError = true; }
     }
     private async Task DeleteBookAsync()
     {
         message = null;
         var request = new HttpRequestMessage(HttpMethod.Delete, $"api/books/{Id}");
         request.Headers.Add("X-User-Id", Session.UserId.ToString());
+        
         var response = await Http.SendAsync(request);
         if (response.IsSuccessStatusCode)
         {
@@ -333,7 +331,7 @@ else
     {
         message = null;
         var request = new HttpRequestMessage(HttpMethod.Delete, $"api/copies/{copyId}");
-        request.Headers.Add("X-User-Id", Session.UserId.ToString());
+        request.Headers.Add("X-User-Id", Session.UserId.ToString());      
         var response = await Http.SendAsync(request);
         if (response.IsSuccessStatusCode)
         {
@@ -355,7 +353,7 @@ else
         {
             var request = new HttpRequestMessage(HttpMethod.Post, $"api/copies?bookId={Id}");
             request.Headers.Add("X-User-Id", Session.UserId.ToString());
-            request.Content = JsonContent.Create(new {inventoryNumber = newInventoryNumber});
+            request.Content = JsonContent.Create(new { inventoryNumber = newInventoryNumber });
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
@@ -364,9 +362,9 @@ else
                 newInventoryNumber = "";
                 await LoadBookAsync();
             }
-            else {message = "Ошибка при добавлении (возможно, номер занят)"; isError = true;}
+            else { message = "Ошибка при добавлении (возможно, номер занят)"; isError = true; }
         }
-        catch (Exception ex) {message = ex.Message; isError = true;}
+        catch (Exception ex) { message = ex.Message; isError = true; }
     }
     private async Task CancelReserveAsync(int copyId)
     {
@@ -375,7 +373,6 @@ else
         {
             var request = new HttpRequestMessage(HttpMethod.Patch, $"api/copies/{copyId}/cancel-reserve");
             request.Headers.Add("X-User-Id", Session.UserId.ToString());
-
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
@@ -407,12 +404,19 @@ else
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
+                message = "Спасибо за вашу оценку!";
+                isError = false;
                 await LoadBookAsync();
+            }
+            else
+            {
+                message = "Не удалось поставить оценку.";
+                isError = true;
             }
         }
         catch (Exception ex)
         {
-            message = $"Ошибка оценки: {ex.Message}";
+            message = $"Ошибка: {ex.Message}";
             isError = true;
         }
     }

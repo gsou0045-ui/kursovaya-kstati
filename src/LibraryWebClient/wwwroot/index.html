@@ -32,44 +32,48 @@
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
    
 
-    <script>
-        let canvas, ctx, neurons = [], particles = [], shockwaves = [], dataBits = [];
+       <script>
+        let canvas, ctx, neurons = [], particles = [], shockwaves = [];
         let animationId;
         let isAutoMode = false;
         let autoTimer = null;
         const MAX_ENERGY = 15;
+        
+        let mouse = { x: 0, y: 0, isDown: false, holdTime: 0 };
+
         window.startAquarium = function() {
             canvas = document.getElementById('aquariumCanvas');
-            if (!canvas) return;           
+            if (!canvas) return;
             ctx = canvas.getContext('2d');
-            canvas.removeEventListener('mousedown', handleInteraction);
-            canvas.addEventListener('mousedown', handleInteraction);        
-            if (neurons.length === 0 && dataBits.length === 0) {
+            
+            canvas.removeEventListener('mousedown', onMouseDown);
+            canvas.removeEventListener('mousemove', onMouseMove);
+            window.removeEventListener('mouseup', onMouseUp);
+            
+            canvas.addEventListener('mousedown', onMouseDown);
+            canvas.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onMouseUp);
+            
+            if (neurons.length === 0 && particles.length === 0) {
                 restartAquarium();
             }
         }
+
         window.restartAquarium = function() {
             if (!canvas || !ctx) return;
-            neurons = []; particles = []; shockwaves = []; dataBits = [];
+            neurons = []; particles = []; shockwaves = [];
             isAutoMode = false;
             if (autoTimer) clearInterval(autoTimer);
             cancelAnimationFrame(animationId);
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            for (let i = 0; i < 40; i++) {
-                dataBits.push({ 
-                    x: Math.random() * canvas.width, 
-                    y: Math.random() * canvas.height, 
-                    vx: (Math.random() - 0.5) * 1.0, 
-                    vy: (Math.random() - 0.5) * 1.0,
-                    char: Math.random() > 0.5 ? '1' : '0'
-                });
-            }
             animate();
         }
+
         window.spawnRandomNeuron = function() {
             if (!canvas) return;
             createNeuron(Math.random() * (canvas.width - 100) + 50, Math.random() * (canvas.height - 100) + 50);
         }
+
         window.toggleAutoMode = function() {
             isAutoMode = !isAutoMode;
             if (isAutoMode) {
@@ -85,147 +89,214 @@
                 clearInterval(autoTimer);
             }
         }
-        function handleInteraction(e) {
-            let rect = canvas.getBoundingClientRect();
-            let clickX = (e.clientX - rect.left) * (canvas.width / rect.width);
-            let clickY = (e.clientY - rect.top) * (canvas.height / rect.height);
 
+        function onMouseDown(e) {
+            let rect = canvas.getBoundingClientRect();
+            mouse.x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            mouse.y = (e.clientY - rect.top) * (canvas.height / rect.height);
+            mouse.isDown = true;
+            mouse.holdTime = Date.now();
+        }
+
+        function onMouseMove(e) {
+            if (mouse.isDown) {
+                let rect = canvas.getBoundingClientRect();
+                mouse.x = (e.clientX - rect.left) * (canvas.width / rect.width);
+                mouse.y = (e.clientY - rect.top) * (canvas.height / rect.height);
+            }
+        }
+
+        function onMouseUp(e) {
+            if (mouse.isDown) {
+                let duration = Date.now() - mouse.holdTime;
+                mouse.isDown = false;
+                if (duration < 200) {
+                    handleClick(mouse.x, mouse.y);
+                }
+            }
+        }
+
+        function handleClick(clickX, clickY) {
             let clickedNeuron = null;
             for (let i = 0; i < neurons.length; i++) {
                 let n = neurons[i];
                 let dist = Math.sqrt((n.x - clickX)**2 + (n.y - clickY)**2);
                 if (dist < n.size + 20) { clickedNeuron = n; break; }
             }
+
             if (clickedNeuron) { feedNeuron(clickedNeuron); } 
             else { createNeuron(clickX, clickY); }
         }
+
         function createNeuron(x, y) {
             neurons.push({
-                x: x, y: y, 
-                vx: (Math.random() - 0.5) * 1.5, 
-                vy: (Math.random() - 0.5) * 1.5,
-                size: 15, 
-                energy: 0, 
-                colorHue: 220, 
-                pulse: 0, 
-                nodes: []
+                x: x, y: y, vx: (Math.random() - 0.5) * 1.5, vy: (Math.random() - 0.5) * 1.5,
+                size: 15, energy: 0, colorHue: 220, pulse: 0, nodes: [], isDead: false
             });
         }
+
         function feedNeuron(n) {
-            n.energy++; 
-            n.size += 2; 
-            n.pulse = 1.0;
+            if (n.isDead) return;
+            n.energy++; n.size += 2; n.pulse = 1.0;
             n.colorHue = (n.colorHue + (200 / MAX_ENERGY)) % 360;
+
             let angle = Math.random() * Math.PI * 2;
             let dist = Math.random() * 15 + 15;
             n.nodes.push({ x: Math.cos(angle) * dist, y: Math.sin(angle) * dist });
+
             if (n.energy >= MAX_ENERGY) {
                 popNeuron(n);
-                neurons = neurons.filter(neuron => neuron !== n);
+                n.isDead = true;
             }
         }
+
         function popNeuron(n) {
             shockwaves.push({ x: n.x, y: n.y, radius: n.size, alpha: 1.0 });
             let colorStr = `hsl(${n.colorHue}, 100%, 60%)`;
-            for (let i = 0; i < 50; i++) {
+            for (let i = 0; i < 40; i++) {
                 particles.push({
                     x: n.x, y: n.y, 
                     vx: (Math.random() - 0.5) * 15, 
                     vy: (Math.random() - 0.5) * 15,
-                    radius: Math.random() * 3 + 1, 
-                    color: colorStr, 
-                    life: 1.0
+                    radius: Math.random() * 3 + 1, color: colorStr, life: 1.0
                 });
             }
         }
+
         function animate() {
             if (!ctx || !canvas) return;
+            
             ctx.fillStyle = 'rgba(13, 27, 42, 0.2)';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.font = '14px monospace';
-            ctx.fillStyle = 'rgba(100, 200, 255, 0.15)';
-            for (let i = 0; i < dataBits.length; i++) {
-                let b = dataBits[i];
-                b.x += b.vx; b.y += b.vy;
-                if (b.x < 0 || b.x > canvas.width) b.vx *= -1;
-                if (b.y < 0 || b.y > canvas.height) b.vy *= -1;
-                ctx.fillText(b.char, b.x, b.y);
+
+            if (mouse.isDown && (Date.now() - mouse.holdTime) >= 200) {
+                ctx.beginPath();
+                ctx.arc(mouse.x, mouse.y, 40 + Math.sin(Date.now() / 100) * 10, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                ctx.strokeStyle = '#ff00ea';
+                ctx.lineWidth = 3;
+                ctx.shadowBlur = 30; ctx.shadowColor = '#ff00ea';
+                ctx.fill(); ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                for (let i = 0; i < neurons.length; i++) {
+                    let n = neurons[i];
+                    if (n.isDead) continue;
+                    let dx = mouse.x - n.x;
+                    let dy = mouse.y - n.y;
+                    let dist = Math.sqrt(dx*dx + dy*dy);
+                    
+                    if (dist < 400 && dist > 10) {
+                        let force = (400 - dist) / 2000;
+                        n.vx += (dx / dist) * force;
+                        n.vy += (dy / dist) * force;
+                        n.vx += (-dy / dist) * force * 50;
+                        n.vy += (dx / dist) * force * 50;
+                    }
+                }
             }
+            let newNeurons = [];
             ctx.lineWidth = 1;
             for (let i = 0; i < neurons.length; i++) {
                 for (let j = i + 1; j < neurons.length; j++) {
                     let n1 = neurons[i], n2 = neurons[j];
-                    let dist = Math.sqrt((n1.x - n2.x)**2 + (n1.y - n2.y)**2);
-                    
+                    if (n1.isDead || n2.isDead) continue;
+                    let dist = Math.sqrt((n1.x - n2.x)**2 + (n1.y - n2.y)**2);          
                     if (dist < n1.size + n2.size) {
-                        let angle = Math.atan2(n2.y - n1.y, n2.x - n1.x);
-                        n1.vx -= Math.cos(angle) * 0.5; n1.vy -= Math.sin(angle) * 0.5;
-                        n2.vx += Math.cos(angle) * 0.5; n2.vy += Math.sin(angle) * 0.5;
+                        let hueDiff = Math.abs(n1.colorHue - n2.colorHue);
+                        if (hueDiff > 180) hueDiff = 360 - hueDiff;
+                        if (hueDiff < 30) {
+                            n1.isDead = true;
+                            n2.isDead = true;                   
+                            let target = n1.energy >= n2.energy ? n1 : n2;
+                            let victim = n1.energy >= n2.energy ? n2 : n1;
+                            let newEnergy = target.energy + victim.energy;
+                            let newHue = (target.colorHue * target.energy + victim.colorHue * victim.energy) / newEnergy;
+                            let newNode = {
+                                x: target.x, y: target.y,
+                                vx: target.vx, vy: target.vy,
+                                size: target.size + victim.size,
+                                energy: newEnergy,
+                                colorHue: newHue,
+                                pulse: 1.0,
+                                nodes: target.nodes.concat(victim.nodes).slice(0, 15),
+                                isDead: false
+                            };
+
+                            if (newEnergy >= MAX_ENERGY) {
+                                popNeuron(newNode);
+                                newNode.isDead = true;
+                            }
+                            newNeurons.push(newNode);
+                        } else {
+                            let angle = Math.atan2(n2.y - n1.y, n2.x - n1.x);
+                            n1.vx -= Math.cos(angle) * 0.5; n1.vy -= Math.sin(angle) * 0.5;
+                            n2.vx += Math.cos(angle) * 0.5; n2.vy += Math.sin(angle) * 0.5;
+                        }
                     } else if (dist < 200) {
                         let alpha = (1 - (dist / 200)) * 0.5;
                         ctx.beginPath(); ctx.moveTo(n1.x, n1.y); ctx.lineTo(n2.x, n2.y);
                         ctx.strokeStyle = `rgba(100, 200, 255, ${alpha})`; ctx.stroke();
                     }
                 }
-            }
+            }          
+            neurons = neurons.concat(newNeurons).filter(n => !n.isDead);
             for (let i = 0; i < neurons.length; i++) {
                 let n = neurons[i];
-                n.x += n.vx; n.y += n.vy;
-                
+                n.x += n.vx; n.y += n.vy;             
                 n.vx *= 0.99; n.vy *= 0.99; 
                 if (Math.abs(n.vx) < 0.1) n.vx += (Math.random() - 0.5) * 0.2;
                 if (Math.abs(n.vy) < 0.1) n.vy += (Math.random() - 0.5) * 0.2;
-
                 if (n.x < n.size || n.x > canvas.width - n.size) n.vx *= -1;
                 if (n.y < n.size || n.y > canvas.height - n.size) n.vy *= -1;
                 if (n.pulse > 0) n.pulse -= 0.05;
-
                 let colorStr = `hsl(${n.colorHue}, 100%, 60%)`;
                 ctx.shadowBlur = 15 + n.energy * 3; ctx.shadowColor = colorStr;
-
                 ctx.beginPath(); ctx.strokeStyle = `hsla(${n.colorHue}, 100%, 60%, 0.6)`;
                 for (let j = 0; j < n.nodes.length; j++) {
                     let node = n.nodes[j];
                     ctx.moveTo(n.x, n.y); ctx.lineTo(n.x + node.x, n.y + node.y);
                 }
                 ctx.stroke();
-
                 ctx.beginPath(); ctx.arc(n.x, n.y, n.size + (n.pulse * 8), 0, Math.PI * 2);
-                ctx.fillStyle = colorStr; ctx.fill();
-                
+                ctx.fillStyle = colorStr; ctx.fill();         
                 ctx.beginPath(); ctx.arc(n.x, n.y, n.size * 0.4, 0, Math.PI * 2);
                 ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fill();
             }
             for (let i = shockwaves.length - 1; i >= 0; i--) {
-                let w = shockwaves[i]; w.radius += 5; w.alpha -= 0.04;
-                if (w.alpha <= 0) { shockwaves.splice(i, 1); continue; }
-                
+                let w = shockwaves[i]; w.radius += 6; w.alpha -= 0.03;
+                if (w.alpha <= 0) { shockwaves.splice(i, 1); continue; }          
                 ctx.beginPath(); ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
-                ctx.strokeStyle = `rgba(255, 255, 255, ${w.alpha})`; ctx.lineWidth = 2; ctx.stroke();
-
+                ctx.strokeStyle = `rgba(255, 255, 255, ${w.alpha})`; ctx.lineWidth = 3; ctx.stroke();
                 for (let j = 0; j < neurons.length; j++) {
                     let n = neurons[j];
+                    if (n.isDead) continue;                   
                     let dist = Math.sqrt((n.x - w.x)**2 + (n.y - w.y)**2);
-                    if (dist < w.radius + 80 && dist > w.radius - 20) {
-                        n.vx += (n.x - w.x) / dist * 2.0;
-                        n.vy += (n.y - w.y) / dist * 2.0;
+                    if (Math.abs(dist - w.radius) < 15) {
+                        if (n.energy >= 8) {
+                            n.isDead = true;
+                            popNeuron(n);
+                        } else {
+                            n.energy += 0.3;
+                            let angle = Math.atan2(n.y - w.y, n.x - w.x);
+                            n.vx += Math.cos(angle) * 5 * w.alpha;
+                            n.vy += Math.sin(angle) * 5 * w.alpha;
+                        }
                     }
                 }
-            }
+            }        
+            neurons = neurons.filter(n => !n.isDead);
             for (let i = particles.length - 1; i >= 0; i--) {
                 let p = particles[i];
                 p.x += p.vx; p.y += p.vy;
                 p.vx *= 0.94; p.vy *= 0.94; 
                 p.life -= 0.015;
-
                 if (p.life <= 0) { particles.splice(i, 1); continue; }
-
                 ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-                ctx.fillStyle = p.color; 
-                ctx.globalAlpha = p.life; 
-                ctx.fill();
+                ctx.fillStyle = p.color; ctx.globalAlpha = p.life; ctx.fill();
                 ctx.globalAlpha = 1.0;
             }
+            
             ctx.shadowBlur = 0; 
             animationId = requestAnimationFrame(animate);
         }
