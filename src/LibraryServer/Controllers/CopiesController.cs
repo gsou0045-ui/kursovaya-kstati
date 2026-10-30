@@ -12,9 +12,9 @@ public class CopiesController : ControllerBase
 {
     private readonly LibraryDbContext _db;
     public CopiesController(LibraryDbContext db) => _db = db;
-    [HttpPost]
+    [HttpPost("/api/books/{bookId:int}/copies")]
     // [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<CopyDto>> Create([FromQuery] int bookId, CopyCreateDto dto)
+    public async Task<ActionResult<CopyDto>> Create(int bookId, CopyCreateDto dto)
     {
         var book = await _db.Books.FindAsync(bookId);
         if (book is null) return NotFound(new {error = "Книга не найдена"});

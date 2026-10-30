@@ -98,7 +98,7 @@ public static class SeedData
             Description = "Мрачный мистический детектив о лучшем ученике Японии Лайте Ягами, в руки которого попадает блокнот бога смерти. Любое имя, вписанное туда, обрекает человека на гибель.",
             CoverImageUrl = "/images/covers/Deathnote.jpg",
             InternationalTitle = "Death note",
-            ExternalLink = "https://1.readmanga.club/tetrad_smerti__A5327/vol1/1",
+            ExternalLink = "https://1.readmanga.club/tetrad_smerti__A5327",
             AverageRating = 9.5,
             BorrowCount = 98
         };

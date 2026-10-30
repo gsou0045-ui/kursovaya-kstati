@@ -14,21 +14,34 @@ public class BooksController : ControllerBase
     public BooksController(LibraryDbContext db) => _db = db;
     [HttpGet]
     [AllowAnonymous]
-    public async Task<ActionResult<List<BookListItemDto>>> List([FromQuery] string? author, [FromQuery] string? title)
+    public async Task<ActionResult<object>> List(
+        [FromQuery] string? author, 
+        [FromQuery] string? title,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 6)
     {
         var q = _db.Books.AsQueryable();
         if (!string.IsNullOrWhiteSpace(author))
             q = q.Where(b => b.Author.Contains(author));
         if (!string.IsNullOrWhiteSpace(title))
             q = q.Where(b => b.Title.Contains(title));
+        var totalCount = await q.CountAsync();      
         var items = await q
+            .OrderBy(b => b.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(b => new BookListItemDto(
                 b.Id, b.Title, b.Author, b.ISBN, b.Year,
                 b.Copies.Count,
                 b.Copies.Count(c => c.Status == CopyStatus.Available),
                 b.CoverImageUrl, b.InternationalTitle, b.AverageRating, b.BorrowCount))
             .ToListAsync();
-        return Ok(items);
+        return Ok(new { 
+            totalCount = totalCount, 
+            page = page, 
+            pageSize = pageSize, 
+            items = items 
+        });
     }
     [HttpGet("{id:int}")]
     // [Authorize]
@@ -128,8 +141,7 @@ public class BooksController : ControllerBase
         await _db.SaveChangesAsync();
         return NoContent();
     }
-        [HttpPost("{id:int}/rate")]
-    // [Authorize] // Включим позже
+    [HttpPost("{id:int}/rate")]
     public async Task<IActionResult> Rate(int id, [FromBody] RateDto dto)
     {
         var book = await _db.Books.FindAsync(id);
@@ -138,9 +150,7 @@ public class BooksController : ControllerBase
         if (dto.Rating < 1 || dto.Rating > 5)
             return BadRequest(new { error = "Оценка должна быть от 1 до 5" });
 
-        // Формула нового среднего: (Старое_среднее * Кол-во + Новая_оценка) / (Кол-во + 1)
         double newAverage = ((book.AverageRating * book.RatingCount) + dto.Rating) / (book.RatingCount + 1);
-        
         book.AverageRating = Math.Round(newAverage, 1);
         book.RatingCount++;
 
