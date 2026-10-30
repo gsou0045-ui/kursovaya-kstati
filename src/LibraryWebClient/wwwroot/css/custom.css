@@ -24,3 +24,11 @@
     transform: translateY(-5px);
     box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
 }
+.star-btn {
+    transition: transform 0.2s ease, color 0.2s ease;
+    color: #ffc107 !important;
+}
+.star-btn:hover {
+    transform: scale(1.2);
+    color: #ff9800 !important;
+}

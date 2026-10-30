@@ -88,23 +88,34 @@ else
                 {
                     <h5 class="text-muted fst-italic mb-4">@book.InternationalTitle</h5>
                 }
+
                 <div class="mb-3">
                     <span class="badge bg-warning text-dark fs-6 me-2"><i class="bi bi-star-fill"></i> @book.AverageRating.ToString("0.0")</span>
                     <span class="badge bg-light text-dark border fs-6"><i class="bi bi-book"></i> Выдавалась @book.BorrowCount раз</span>
                 </div>
-                @if (Session.IsLoggedIn)
-                {
-                    <div class="mb-4 d-flex align-items-center bg-light p-2 rounded shadow-sm border" style="max-width: fit-content;">
-                        <span class="me-2 text-muted small fw-bold">Оцените книгу:</span>
-                        @for (int i = 1; i <= 5; i++)
-                        {
-                            var starValue = i;
-                            <button class="btn btn-sm text-warning p-0 me-1" @onclick="() => RateBookAsync(starValue)" title="Оценить на @starValue">
-                                <i class="bi bi-star-fill fs-4"></i>
-                            </button>
-                        }
-                    </div>
-                }
+
+                <!-- БЛОК ОЦЕНКИ -->
+                <div class="mb-4 p-3 bg-light rounded border shadow-sm d-inline-block">
+                    @if (Session.IsLoggedIn)
+                    {
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-dark fw-bold small text-uppercase">Оцените книгу:</span>
+                            <div class="d-flex gap-1">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    var starValue = i;
+                                    <button class="btn btn-link text-warning p-0 star-btn" @onclick="() => RateBookAsync(starValue)" title="Оценить на @starValue">
+                                        <i class="bi bi-star-fill fs-3"></i>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="text-muted small"><a href="login" class="fw-bold">Войдите</a>, чтобы поставить оценку.</span>
+                    }
+                </div>
                 <ul class="list-group list-group-flush mb-4">
                     <li class="list-group-item"><strong>Автор:</strong> @book.Author</li>
                     <li class="list-group-item"><strong>Год издания:</strong> @(book.Year?.ToString() ?? "Не указан")</li>
@@ -129,7 +140,9 @@ else
             </div>
         </div>
         <hr class="mb-4" />
-        <h4 class="fw-bold mb-3">Экземпляры в фонде</h4>       
+
+        <h4 class="fw-bold mb-3">Экземпляры в фонде</h4>
+        
         @if (Session.Role == "Admin" && !isEditing)
         {
             <div class="card mb-4 bg-light shadow-sm border-0" style="max-width: 500px;">
@@ -248,11 +261,13 @@ else
     private async Task LoadBookAsync()
     {
         book = await Http.GetFromJsonAsync<BookFullData>($"api/books/{Id}");
+
         if (Session.Role == "Admin")
         {
             var request = new HttpRequestMessage(HttpMethod.Get, $"api/holds/book/{Id}");
             request.Headers.Add("X-User-Id", Session.UserId.ToString());
-            var response = await Http.SendAsync(request);          
+            var response = await Http.SendAsync(request);
+            
             if (response.IsSuccessStatusCode)
             {
                 adminHolds = await response.Content.ReadFromJsonAsync<List<AdminHoldInfo>>();
@@ -331,7 +346,8 @@ else
     {
         message = null;
         var request = new HttpRequestMessage(HttpMethod.Delete, $"api/copies/{copyId}");
-        request.Headers.Add("X-User-Id", Session.UserId.ToString());      
+        request.Headers.Add("X-User-Id", Session.UserId.ToString());
+        
         var response = await Http.SendAsync(request);
         if (response.IsSuccessStatusCode)
         {
@@ -373,6 +389,7 @@ else
         {
             var request = new HttpRequestMessage(HttpMethod.Patch, $"api/copies/{copyId}/cancel-reserve");
             request.Headers.Add("X-User-Id", Session.UserId.ToString());
+
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
