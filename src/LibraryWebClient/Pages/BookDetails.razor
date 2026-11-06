@@ -5,64 +5,67 @@
 @inject HttpClient Http
 @inject UserSession Session
 @inject NavigationManager Nav
+
 @if (book == null)
 {
-    <p>Загрузка...</p>
+    <p class="text-muted">Загрузка...</p>
 }
 else
 {
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold">@(isEditing ? "Редактирование книги" : "Информация о книге")</h3>
+        <h3 class="fw-bold" style="color: #E9C46A;">@(isEditing ? "Редактирование книги" : "Информация о книге")</h3>
         <button class="btn btn-outline-secondary" @onclick="GoToBooks">Назад в каталог</button>
     </div>
+
     @if (!string.IsNullOrEmpty(message))
     {
-        <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 800px;">
+        <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 800px; background-color: #1C1A17; color: #EAE0D5; border-color: #3A352F;">
             @message
-            <button type="button" class="btn-close" @onclick="() => message = null"></button>
+            <button type="button" class="btn-close btn-close-white" @onclick="() => message = null"></button>
         </div>
     }
+
     @if (isEditing)
     {
-        <div class="card shadow-sm border-0" style="max-width: 800px;">
+        <div class="card border-0" style="max-width: 800px;">
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label fw-bold">Название</label>
+                        <label class="form-label fw-bold text-muted">Название</label>
                         <input @bind="editTitle" class="form-control" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-bold">Международное название</label>
+                        <label class="form-label fw-bold text-muted">Международное название</label>
                         <input @bind="editInternationalTitle" class="form-control" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-bold">Автор</label>
+                        <label class="form-label fw-bold text-muted">Автор</label>
                         <input @bind="editAuthor" class="form-control" />
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label fw-bold">Год</label>
+                        <label class="form-label fw-bold text-muted">Год</label>
                         <input @bind="editYear" type="number" class="form-control" />
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label fw-bold">ISBN</label>
+                        <label class="form-label fw-bold text-muted">ISBN</label>
                         <input @bind="editIsbn" class="form-control" />
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-bold">Ссылка на обложку</label>
+                        <label class="form-label fw-bold text-muted">Ссылка на обложку</label>
                         <input @bind="editCoverImageUrl" class="form-control" placeholder="/images/covers/... или https://..." />
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-bold">Ссылка на внешний ресурс</label>
+                        <label class="form-label fw-bold text-muted">Ссылка на внешний ресурс</label>
                         <input @bind="editExternalLink" class="form-control" placeholder="https://..." />
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-bold">Описание</label>
+                        <label class="form-label fw-bold text-muted">Описание</label>
                         <textarea @bind="editDescription" class="form-control" rows="4"></textarea>
                     </div>
                 </div>
                 <div class="mt-4">
-                    <button class="btn btn-success fw-bold" @onclick="SaveBookAsync">Сохранить изменения</button>
-                    <button class="btn btn-secondary ms-2" @onclick="() => isEditing = false">Отмена</button>
+                    <button class="btn btn-primary fw-bold" @onclick="SaveBookAsync">Сохранить изменения</button>
+                    <button class="btn btn-outline-secondary ms-2" @onclick="() => isEditing = false">Отмена</button>
                 </div>
             </div>
         </div>
@@ -73,33 +76,33 @@ else
             <div class="col-md-4 mb-4">
                 @if (!string.IsNullOrEmpty(book.CoverImageUrl))
                 {
-                    <img src="@book.CoverImageUrl" class="img-fluid rounded shadow" referrerpolicy="no-referrer" alt="Обложка" style="width: 100%; object-fit: cover;">
+                    <img src="@book.CoverImageUrl" class="img-fluid" referrerpolicy="no-referrer" alt="Обложка" style="width: 100%; object-fit: cover; border: 1px solid #3A352F;">
                 }
                 else
                 {
-                    <div class="bg-secondary text-white d-flex align-items-center justify-content-center rounded shadow" style="height: 400px;">
+                    <div class="d-flex align-items-center justify-content-center text-muted" style="height: 400px; background-color: #1C1A17; border: 1px solid #3A352F;">
                         <span>Обложка отсутствует</span>
                     </div>
                 }
             </div>
+
             <div class="col-md-8">
-                <h2 class="fw-bold text-primary mb-1">@book.Title</h2>
+                <h2 class="fw-bold mb-1" style="color: #EAE0D5;">@book.Title</h2>
                 @if (!string.IsNullOrEmpty(book.InternationalTitle))
                 {
                     <h5 class="text-muted fst-italic mb-4">@book.InternationalTitle</h5>
                 }
 
                 <div class="mb-3">
-                    <span class="badge bg-warning text-dark fs-6 me-2"><i class="bi bi-star-fill"></i> @book.AverageRating.ToString("0.0")</span>
-                    <span class="badge bg-light text-dark border fs-6"><i class="bi bi-book"></i> Выдавалась @book.BorrowCount раз</span>
+                    <span class="badge fs-6 me-2" style="background-color: #3A352F; color: #E9C46A;"><i class="bi bi-star-fill"></i> @book.AverageRating.ToString("0.0")</span>
+                    <span class="badge fs-6" style="background-color: #1C1A17; color: #A6998E; border: 1px solid #3A352F;"><i class="bi bi-book"></i> Выдавалась @book.BorrowCount раз</span>
                 </div>
 
-                <!-- БЛОК ОЦЕНКИ -->
-                <div class="mb-4 p-3 bg-light rounded border shadow-sm d-inline-block">
+                <div class="mb-4 p-3 border" style="background-color: #1C1A17; border-color: #3A352F !important; max-width: fit-content;">
                     @if (Session.IsLoggedIn)
                     {
                         <div class="d-flex align-items-center gap-2">
-                            <span class="text-dark fw-bold small text-uppercase">Оцените книгу:</span>
+                            <span class="text-muted small fw-bold text-uppercase">Оцените книгу:</span>
                             <div class="d-flex gap-1">
                                 @for (int i = 1; i <= 5; i++)
                                 {
@@ -113,25 +116,29 @@ else
                     }
                     else
                     {
-                        <span class="text-muted small"><a href="login" class="fw-bold">Войдите</a>, чтобы поставить оценку.</span>
+                        <span class="text-muted small"><a href="login" style="color: #D4A373;">Войдите</a>, чтобы поставить оценку.</span>
                     }
                 </div>
+
                 <ul class="list-group list-group-flush mb-4">
-                    <li class="list-group-item"><strong>Автор:</strong> @book.Author</li>
-                    <li class="list-group-item"><strong>Год издания:</strong> @(book.Year?.ToString() ?? "Не указан")</li>
-                    <li class="list-group-item"><strong>ISBN:</strong> @(book.Isbn ?? "Не указан")</li>
+                    <li class="list-group-item" style="background-color: transparent; border-bottom: 1px solid #3A352F;"><strong style="color: #E9C46A;">Автор:</strong> @book.Author</li>
+                    <li class="list-group-item" style="background-color: transparent; border-bottom: 1px solid #3A352F;"><strong style="color: #E9C46A;">Год издания:</strong> @(book.Year?.ToString() ?? "Не указан")</li>
+                    <li class="list-group-item" style="background-color: transparent; border-bottom: 1px solid #3A352F;"><strong style="color: #E9C46A;">ISBN:</strong> @(book.Isbn ?? "Не указан")</li>
                 </ul>
-                <h5 class="fw-bold">Описание</h5>
+
+                <h5 class="fw-bold" style="color: #E9C46A;">Описание</h5>
                 <p class="text-muted" style="line-height: 1.6;">@book.Description</p>
+
                 @if (!string.IsNullOrEmpty(book.ExternalLink))
                 {
-                    <a href="@book.ExternalLink" target="_blank" class="btn btn-outline-info mt-2">
+                    <a href="@book.ExternalLink" target="_blank" class="btn btn-outline-secondary mt-2">
                         <i class="bi bi-box-arrow-up-right"></i> Подробнее во внешнем источнике
                     </a>
                 }
+
                 @if (Session.Role == "Admin")
                 {
-                    <div class="mt-5 border-top pt-4">
+                    <div class="mt-5 border-top pt-4" style="border-color: #3A352F !important;">
                         <h6 class="text-muted mb-3">Панель администратора</h6>
                         <button class="btn btn-warning fw-bold" @onclick="StartEdit">Редактировать книгу</button>
                         <button class="btn btn-danger fw-bold ms-2" @onclick="DeleteBookAsync">Удалить книгу</button>
@@ -139,15 +146,16 @@ else
                 }
             </div>
         </div>
-        <hr class="mb-4" />
 
-        <h4 class="fw-bold mb-3">Экземпляры в фонде</h4>
+        <hr style="border-color: #3A352F;" class="mb-4" />
+
+        <h4 class="fw-bold mb-3" style="color: #E9C46A;">Экземпляры в фонде</h4>
         
         @if (Session.Role == "Admin" && !isEditing)
         {
-            <div class="card mb-4 bg-light shadow-sm border-0" style="max-width: 500px;">
+            <div class="card mb-4 border-0" style="max-width: 500px;">
                 <div class="card-body">
-                    <h6 class="card-title fw-bold">Добавить новый экземпляр</h6>
+                    <h6 class="card-title fw-bold text-muted">Добавить новый экземпляр</h6>
                     <div class="input-group">
                         <input @bind="newInventoryNumber" class="form-control" placeholder="Инвентарный номер" />
                         <button class="btn btn-primary" @onclick="AddCopyAsync">Добавить</button>
@@ -155,14 +163,15 @@ else
                 </div>
             </div>
         }
+
         @if (book.Copies.Count == 0)
         {
             <p class="text-muted">В библиотеке пока нет физических экземпляров этой книги.</p>
         }
         else
         {
-            <table class="table table-sm table-bordered w-75 shadow-sm align-middle">
-                <thead class="table-light">
+            <table class="table table-sm table-bordered w-75 align-middle" style="border-color: #3A352F;">
+                <thead style="background-color: #1C1A17; color: #E9C46A;">
                     <tr>
                         <th>ID</th>
                         <th>Инвентарный номер</th>
@@ -199,14 +208,15 @@ else
                 </tbody>
             </table>
         }
+
         @if (Session.Role == "Admin")
         {
-            <hr class="mt-5 mb-4" />
-            <h4 class="fw-bold mb-3">Очередь на эту книгу</h4>
+            <hr class="mt-5 mb-4" style="border-color: #3A352F;" />
+            <h4 class="fw-bold mb-3" style="color: #E9C46A;">Очередь на эту книгу</h4>
             
             @if (adminHolds == null)
             {
-                <p>Загрузка...</p>
+                <p class="text-muted">Загрузка...</p>
             }
             else if (adminHolds.Count == 0)
             {
@@ -214,8 +224,8 @@ else
             }
             else
             {
-                <table class="table table-sm table-bordered w-75 shadow-sm align-middle">
-                    <thead class="table-light">
+                <table class="table table-sm table-bordered w-75 align-middle" style="border-color: #3A352F;">
+                    <thead style="background-color: #1C1A17; color: #E9C46A;">
                         <tr>
                             <th>Позиция</th>
                             <th>Читатель</th>
@@ -226,7 +236,7 @@ else
                         @foreach (var h in adminHolds)
                         {
                             <tr>
-                                <td><span class="badge bg-warning text-dark">@h.OrderNumber</span></td>
+                                <td><span class="badge" style="background-color: #3A352F; color: #E9C46A;">@h.OrderNumber</span></td>
                                 <td>@h.FullName (@h.Username)</td>
                                 <td>@h.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
                             </tr>
@@ -237,13 +247,16 @@ else
         }
     }
 }
+
 @code {
     [Parameter] public int Id { get; set; }
+
     private BookFullData? book;
     private List<AdminHoldInfo>? adminHolds; 
     private string? message;
     private bool isError;
     private string newInventoryNumber = "";
+
     private bool isEditing = false;
     private string editTitle = "";
     private string editAuthor = "";
@@ -253,27 +266,46 @@ else
     private string? editCoverImageUrl;
     private string? editInternationalTitle;
     private string? editExternalLink;
+
     protected override async Task OnParametersSetAsync()
     {
         await LoadBookAsync();
     }
+
     private void GoToBooks() => Nav.NavigateTo("books");
+
     private async Task LoadBookAsync()
     {
-        book = await Http.GetFromJsonAsync<BookFullData>($"api/books/{Id}");
-
-        if (Session.Role == "Admin")
+        try
         {
-            var request = new HttpRequestMessage(HttpMethod.Get, $"api/holds/book/{Id}");
-            request.Headers.Add("X-User-Id", Session.UserId.ToString());
-            var response = await Http.SendAsync(request);
+            book = await Http.GetFromJsonAsync<BookFullData>($"api/books/{Id}");
             
-            if (response.IsSuccessStatusCode)
+            if (book == null)
             {
-                adminHolds = await response.Content.ReadFromJsonAsync<List<AdminHoldInfo>>();
+                message = "Книга не найдена.";
+                isError = true;
+                return;
+            }
+
+            if (Session.Role == "Admin")
+            {
+                var request = new HttpRequestMessage(HttpMethod.Get, $"api/holds/book/{Id}");
+                request.Headers.Add("X-User-Id", Session.UserId.ToString());
+                var response = await Http.SendAsync(request);
+                
+                if (response.IsSuccessStatusCode)
+                {
+                    adminHolds = await response.Content.ReadFromJsonAsync<List<AdminHoldInfo>>();
+                }
             }
         }
+        catch (Exception ex)
+        {
+            message = $"Ошибка загрузки данных: {ex.Message}";
+            isError = true;
+        }
     }
+
     private void StartEdit()
     {
         if (book == null) return;
@@ -287,6 +319,7 @@ else
         editExternalLink = book.ExternalLink;
         isEditing = true;
     }
+
     private async Task SaveBookAsync()
     {
         message = null;
@@ -304,6 +337,7 @@ else
                 internationalTitle = editInternationalTitle,
                 externalLink = editExternalLink
             });
+
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
@@ -320,6 +354,7 @@ else
         }
         catch (Exception ex) { message = ex.Message; isError = true; }
     }
+
     private async Task DeleteBookAsync()
     {
         message = null;
@@ -342,6 +377,7 @@ else
             isError = true;
         }
     }
+
     private async Task DeleteCopyAsync(int copyId)
     {
         message = null;
@@ -361,6 +397,7 @@ else
             isError = true;
         }
     }
+
     private async Task AddCopyAsync()
     {
         if (string.IsNullOrWhiteSpace(newInventoryNumber)) return;
@@ -370,6 +407,7 @@ else
             var request = new HttpRequestMessage(HttpMethod.Post, $"api/copies?bookId={Id}");
             request.Headers.Add("X-User-Id", Session.UserId.ToString());
             request.Content = JsonContent.Create(new { inventoryNumber = newInventoryNumber });
+
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
@@ -382,6 +420,7 @@ else
         }
         catch (Exception ex) { message = ex.Message; isError = true; }
     }
+
     private async Task CancelReserveAsync(int copyId)
     {
         message = null;
@@ -410,6 +449,7 @@ else
             isError = true;
         }
     }
+
     private async Task RateBookAsync(int rating)
     {
         message = null;

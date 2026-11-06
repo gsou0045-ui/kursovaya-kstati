@@ -1,84 +1,91 @@
 ﻿@inject LibraryWebClient.Services.UserSession Session
 @implements IDisposable
 
-<div class="top-row ps-3 navbar navbar-dark">
+<div class="top-row ps-3 navbar" style="background-color: #1C1A17; border-bottom: 1px solid #3A352F;">
     <div class="container-fluid">
-        <a class="navbar-brand" href="">Библиотека</a>
+        <a class="navbar-brand fw-bold" href="" style="color: #E9C46A; letter-spacing: 1px;">
+            <i class="bi bi-shield-lock me-2"></i>Книжный Бункер
+        </a>
         <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
             <span class="navbar-toggler-icon"></span>
         </button>
     </div>
 </div>
-<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
+
+<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu" style="background-color: #12100E;">
     <nav class="flex-column d-flex h-100">
-        <div class="flex-grow-1">
-            <div class="nav-item px-3">
+        <div class="flex-grow-1 mt-3">
+            <div class="nav-item px-2 mb-1">
                 <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Главная
+                    <i class="bi bi-house nav-icon"></i> Главная
                 </NavLink>
             </div>
-            <div class="nav-item px-3">
+            <div class="nav-item px-2 mb-1">
                 <NavLink class="nav-link" href="books">
-                    <span class="bi bi-book-fill-nav-menu" aria-hidden="true"></span> Каталог книг
+                    <i class="bi bi-journal-text nav-icon"></i> Каталог книг
                 </NavLink>
             </div>
 
             @if (Session.IsLoggedIn)
             {
-                <div class="nav-item px-3">
+                <div class="nav-item px-2 mb-1">
                     <NavLink class="nav-link" href="my-borrows">
-                        <span class="bi bi-journal-check" aria-hidden="true"></span> Мои выдачи
+                        <i class="bi bi-bookmark-check nav-icon"></i> Мои выдачи
                     </NavLink>
                 </div>
-                <div class="nav-item px-3">
+                <div class="nav-item px-2 mb-1">
                     <NavLink class="nav-link" href="my-holds">
-                        <span class="bi bi-hourglass-split" aria-hidden="true"></span> Мои очереди
+                        <i class="bi bi-hourglass nav-icon"></i> Мои очереди
                     </NavLink>
                 </div>
-                <div class="nav-item px-3">
+                <div class="nav-item px-2 mb-1">
                     <NavLink class="nav-link" href="history">
-                        <span class="bi bi-clock-history" aria-hidden="true"></span> История
+                        <i class="bi bi-clock-history nav-icon"></i> История
                     </NavLink>
                 </div>
 
                 @if (Session.Role == "Admin")
                 {
-                    <div class="nav-item px-3">
+                    <div class="nav-item px-2 mb-1">
                         <NavLink class="nav-link" href="add-book">
-                            <span class="bi bi-plus-circle" aria-hidden="true"></span> Добавить книгу
+                            <i class="bi bi-plus-square nav-icon"></i> Добавить книгу
                         </NavLink>
                     </div>
                 }
             }
             else
             {
-                <div class="nav-item px-3">
+                <div class="nav-item px-2 mb-1">
                     <NavLink class="nav-link" href="login">
-                        <span class="bi bi-person-fill-nav-menu" aria-hidden="true"></span> Вход
+                        <i class="bi bi-box-arrow-in-right nav-icon"></i> Вход
                     </NavLink>
                 </div>
             }
         </div>
-        <div class="mt-auto pb-3 border-top border-secondary pt-3">
+
+        <div class="mt-auto pb-3 pt-3" style="border-top: 1px solid #3A352F;">
             @if (Session.IsLoggedIn)
             {
                 <div class="nav-item px-3 mb-2">
-                    <span class="text-light small">Вы вошли как:<br/><b>@Session.Username</b> (@Session.Role)</span>
+                    <span style="color: #A6998E; font-size: 0.85rem;">Вы вошли как:<br/><b style="color: #EAE0D5;">@Session.Username</b> (@Session.Role)</span>
                 </div>
                 <div class="nav-item px-3 mb-3">
-                    <NavLink class="nav-link p-0" href="change-password">Сменить пароль</NavLink>
+                    <NavLink class="nav-link p-0" href="change-password" style="font-size: 0.9rem;">
+                        <i class="bi bi-key nav-icon"></i> Сменить пароль
+                    </NavLink>
                 </div>
                 
-                <div class="d-flex gap-1 px-3">
-                    <button class="btn btn-outline-danger btn-sm flex-grow-1 fw-bold" @onclick="Logout">Выйти</button>
-                    <a href="aquarium" class="btn btn-outline-info btn-sm p-0 d-flex align-items-center justify-content-center" style="width: 31px; height: 31px;" title="Цифровой Аквариум">
-                        <i class="bi bi-water"></i>
+                <div class="d-flex gap-2 px-3">
+                    <button class="btn btn-outline-secondary btn-sm flex-grow-1" @onclick="Logout">Выйти</button>
+                    <a href="aquarium" class="btn btn-outline-secondary btn-sm p-0" style="width: 32px; height: 32px; display: grid; place-items: center;" title="Аквариум">
+                        <i class="bi bi-water" style="font-size: 1.1rem; margin: 0; padding: 0; line-height: 1;"></i>
                     </a>
                 </div>
             }
         </div>
     </nav>
 </div>
+
 @code {
     private bool collapseNavMenu = true;
     private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
@@ -87,19 +94,23 @@
     {
         Session.OnChange += StateHasChanged;
     }
+
     public void Dispose()
     {
         Session.OnChange -= StateHasChanged;
     }
+
     private void ToggleNavMenu()
     {
         collapseNavMenu = !collapseNavMenu;
     }
+
     private void Logout()
     {
         Session.Logout();
         NavManager.NavigateTo("login");
     }
+
     [Inject]
     NavigationManager NavManager { get; set; } = default!;
 }

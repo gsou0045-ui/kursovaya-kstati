@@ -34,7 +34,7 @@ public class BooksController : ControllerBase
                 b.Id, b.Title, b.Author, b.ISBN, b.Year,
                 b.Copies.Count,
                 b.Copies.Count(c => c.Status == CopyStatus.Available),
-                b.CoverImageUrl, b.InternationalTitle, b.AverageRating, b.BorrowCount))
+                b.CoverImageUrl, b.InternationalTitle, b.AverageRating, b.BorrowCount, b.Description))
             .ToListAsync();
         return Ok(new { 
             totalCount = totalCount, 

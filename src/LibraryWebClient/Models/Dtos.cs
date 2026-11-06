@@ -10,6 +10,7 @@ public class BookListItem
     public string? InternationalTitle { get; set; }
     public double AverageRating { get; set; }
     public int BorrowCount { get; set; }
+    public string? Description { get; set; }
 }
 public class BookFullData
 {
