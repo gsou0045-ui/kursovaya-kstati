@@ -1,4 +1,5 @@
 namespace LibraryWebClient.Models;
+
 public class BookListItem
 {
     public int Id { get; set; }
@@ -12,6 +13,7 @@ public class BookListItem
     public int BorrowCount { get; set; }
     public string? Description { get; set; }
 }
+
 public class BookFullData
 {
     public int Id { get; set; }
@@ -27,54 +29,56 @@ public class BookFullData
     public double AverageRating { get; set; }
     public int BorrowCount { get; set; }
 }
+
 public class CopyInfo
 {
-    public int Id {get;set;}
-    public string InventoryNumber {get;set;} = "";
-    public string Status {get;set;} = "";
+    public int Id { get; set; }
+    public string InventoryNumber { get; set; } = "";
+    public string Status { get; set; } = "";
 }
-public class BorrowInfo
-{
-    public int Id {get;set;}
-    public string BookTitle {get;set;} = "";
-    public string InventoryNumber {get;set;} = "";
-    public DateTime DueDate {get;set;}
-}
-public class CopyDto
-{
-    public int Id {get;set;}
-    public string InventoryNumber {get;set;} = "";
-    public string Status {get;set;} = "";
-}
-public class HoldInfo
-{
-    public int Id {get;set;}
-    public int BookId {get;set;}
-    public string BookTitle {get;set;} = "";
-    public int OrderNumber {get;set;}
-    public DateTime CreatedAt {get;set;}
-}
-public class HistoryEntry
-{
-    public int Id {get;set;}
-    public string ActionType {get;set;} = "";
-    public DateTime Timestamp {get;set;}
-    public string? Details {get;set;}
-}
-public class AdminHoldInfo
-{
-    public int Id {get;set;}
-    public int BookId {get;set;}
-    public string BookTitle {get;set;} = "";
-    public int OrderNumber {get;set;}
-    public DateTime CreatedAt {get;set;}
-    public string Username {get;set;} = "";
-    public string FullName {get;set;} = "";
-}
+
 public class PagedResult<T>
 {
-    public int TotalCount {get;set;}
-    public int Page {get;set;}
-    public int PageSize {get;set;}
-    public List<T> Items {get;set;} = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+    public List<T> Items { get; set; } = new();
+    public int GlobalTotalBooks { get; set; }
+    public int GlobalTotalAvailable { get; set; }
+}
+
+public class BorrowInfo
+{
+    public int Id { get; set; }
+    public string BookTitle { get; set; } = "";
+    public string InventoryNumber { get; set; } = "";
+    public DateTime DueDate { get; set; }
+}
+
+public class HoldInfo
+{
+    public int Id { get; set; }
+    public int BookId { get; set; }
+    public string BookTitle { get; set; } = "";
+    public int OrderNumber { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class HistoryEntry
+{
+    public int Id { get; set; }
+    public string ActionType { get; set; } = "";
+    public DateTime Timestamp { get; set; }
+    public string? Details { get; set; }
+}
+
+public class AdminHoldInfo
+{
+    public int Id { get; set; }
+    public int BookId { get; set; }
+    public string BookTitle { get; set; } = "";
+    public int OrderNumber { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public string Username { get; set; } = "";
+    public string FullName { get; set; } = "";
 }

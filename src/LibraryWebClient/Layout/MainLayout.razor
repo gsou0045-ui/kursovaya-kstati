@@ -1,15 +1,25 @@
 ﻿@inherits LayoutComponentBase
+
 <div class="page" style="background-color: #12100E; min-height: 100vh;">
     <div class="sidebar">
         <NavMenu />
     </div>
+
     <main>
         <div class="top-row px-4" style="background-color: #1C1A17; border-bottom: 1px solid #3A352F;">
             <a href="https://docs.microsoft.com/aspnet/" target="_blank" style="color: #A6998E; text-decoration: none;">О проекте</a>
         </div>
-        <article class="content px-4 pt-4" style="background-color: #12100E;">
-            <div class="container" style="max-width: 1300px; margin: 0 auto;">
-                @Body
+
+        <article class="content px-3 pt-3 pb-0" style="background-color: #12100E; display: flex; flex-direction: column; flex-grow: 1;">
+            <div class="hud-wrapper">
+                <div class="hud-corner top-left"></div>
+                <div class="hud-corner top-right"></div>
+                <div class="hud-corner bottom-left"></div>
+                <div class="hud-corner bottom-right"></div>
+                
+                <div class="hud-content">
+                    @Body
+                </div>
             </div>
         </article>
     </main>

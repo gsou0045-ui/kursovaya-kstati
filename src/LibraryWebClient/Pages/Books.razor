@@ -5,9 +5,15 @@
 @inject HttpClient Http
 @inject UserSession Session
 
-<h3 class="mb-4 fw-bold" style="color: #E9C46A; letter-spacing: 1px;">
+<h3 class="mb-3 fw-bold" style="color: #E9C46A; letter-spacing: 1px;">
     <i class="bi bi-journal-text me-2"></i>Каталог книг
 </h3>
+
+<div class="hud-header-row">
+    <div class="breadcrumb-hud">Главная <span class="slash">/</span> Каталог книг</div>
+    <div class="counter-hud">Всего в базе: @globalTotalBooks // Доступно: @globalTotalAvailable</div>
+</div>
+<div class="hud-divider"></div>
 
 @if (!string.IsNullOrEmpty(message))
 {
@@ -45,7 +51,7 @@ else if (books.Count == 0)
 }
 else
 {
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-4 mb-4">
         @foreach (var b in books)
         {
             <div class="col">
@@ -117,8 +123,6 @@ else
                             </div>
                         </div>
                     </div>
-                    
-                    <!-- Тултип с описанием -->
                     <span class="tooltip-text">@b.Description</span>
                 </div>
             </div>
@@ -155,8 +159,10 @@ else
     private string? searchAuthor;
 
     private int currentPage = 1;
-    private int pageSize = 6;
+    private int pageSize = 8;
     private int totalPages = 1;
+    private int globalTotalBooks = 0;
+    private int globalTotalAvailable = 0;
 
     protected override async Task OnInitializedAsync()
     {
@@ -188,6 +194,8 @@ else
         {
             books = result.Items;
             totalPages = (int)Math.Ceiling((double)result.TotalCount / pageSize);
+            globalTotalBooks = result.GlobalTotalBooks;
+            globalTotalAvailable = result.GlobalTotalAvailable;
         }
     }
 

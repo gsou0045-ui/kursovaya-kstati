@@ -4,25 +4,34 @@
 @using System.Net.Http.Json
 @inject HttpClient Http
 @inject UserSession Session
-<h3>Мои выдачи</h3>
+
+<h3 class="mb-3 fw-bold" style="color: #E9C46A; letter-spacing: 1px;">Мои выдачи</h3>
+
+<div class="hud-header-row">
+    <div class="breadcrumb-hud">Главная <span class="slash">/</span> Мои выдачи</div>
+    <div class="counter-hud">Статус: Активно</div>
+</div>
+<div class="hud-divider"></div>
+
 @if (!string.IsNullOrEmpty(message))
 {
-    <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show">
+    <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 600px; background-color: #1C1A17; color: #EAE0D5; border-color: #3A352F;">
         @message
-        <button type="button" class="btn-close" @onclick="() => message = null"></button>
+        <button type="button" class="btn-close btn-close-white" @onclick="() => message = null"></button>
     </div>
 }
+
 @if (borrows == null)
 {
-    <p>Загрузка...</p>
+    <p class="text-muted">Загрузка...</p>
 }
 else if (borrows.Count == 0)
 {
-    <p>У вас нет активных выдач.</p>
+    <p class="text-muted">У вас нет активных выдач.</p>
 }
 else
 {
-    <table class="table table-striped">
+    <table class="table table-striped table-hover border w-100" style="border-color: #3A352F !important;">
         <thead>
             <tr>
                 <th>Книга</th>
@@ -34,7 +43,7 @@ else
         <tbody>
             @foreach (var b in borrows)
             {
-                <tr>
+                <tr class="align-middle">
                     <td>@b.BookTitle</td>
                     <td>@b.InventoryNumber</td>
                     <td>@b.DueDate.ToLocalTime().ToString("dd.MM.yyyy")</td>
@@ -48,10 +57,12 @@ else
         </tbody>
     </table>
 }
+
 @code {
     private List<BorrowInfo>? borrows;
     private string? message;
     private bool isError;
+
     protected override async Task OnInitializedAsync()
     {
         if (!Session.IsLoggedIn)
@@ -62,6 +73,7 @@ else
         }
         await LoadBorrowsAsync();
     }
+
     private async Task LoadBorrowsAsync()
     {
         var request = new HttpRequestMessage(HttpMethod.Get, "api/borrows/my");
@@ -73,6 +85,7 @@ else
             borrows = await response.Content.ReadFromJsonAsync<List<BorrowInfo>>();
         }
     }
+
     private async Task ReturnBookAsync(int borrowId)
     {
         message = null;
@@ -105,6 +118,7 @@ else
             isError = true;
         }
     }
+
     public class ReturnResult
     {
         public string? NextReservedFor { get; set; }
