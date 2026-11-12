@@ -5,7 +5,7 @@
 @inject HttpClient Http
 @inject UserSession Session
 
-<h3 class="mb-3 fw-bold" style="color: #E9C46A; letter-spacing: 1px;">Мои выдачи</h3>
+<h3 class="mb-3 fw-bold" style="color: var(--text-main); letter-spacing: 1px;">Мои выдачи</h3>
 
 <div class="hud-header-row">
     <div class="breadcrumb-hud">Главная <span class="slash">/</span> Мои выдачи</div>
@@ -15,7 +15,7 @@
 
 @if (!string.IsNullOrEmpty(message))
 {
-    <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 600px; background-color: #1C1A17; color: #EAE0D5; border-color: #3A352F;">
+    <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 600px; background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
         @message
         <button type="button" class="btn-close btn-close-white" @onclick="() => message = null"></button>
     </div>
@@ -31,7 +31,7 @@ else if (borrows.Count == 0)
 }
 else
 {
-    <table class="table table-striped table-hover border w-100" style="border-color: #3A352F !important;">
+    <table class="table table-striped table-hover border w-100" style="border-color: var(--border-color) !important;">
         <thead>
             <tr>
                 <th>Книга</th>

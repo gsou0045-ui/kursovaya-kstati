@@ -13,13 +13,13 @@
 else
 {
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold" style="color: #E9C46A;">@(isEditing ? "Редактирование книги" : "Информация о книге")</h3>
+        <h3 class="fw-bold" style="color: var(--text-main);">@(isEditing ? "Редактирование книги" : "Информация о книге")</h3>
         <button class="btn btn-outline-secondary" @onclick="GoToBooks">Назад в каталог</button>
     </div>
 
     @if (!string.IsNullOrEmpty(message))
     {
-        <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 800px; background-color: #1C1A17; color: #EAE0D5; border-color: #3A352F;">
+        <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 800px; background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
             @message
             <button type="button" class="btn-close btn-close-white" @onclick="() => message = null"></button>
         </div>
@@ -76,29 +76,29 @@ else
             <div class="col-md-4 mb-4">
                 @if (!string.IsNullOrEmpty(book.CoverImageUrl))
                 {
-                    <img src="@book.CoverImageUrl" class="img-fluid" referrerpolicy="no-referrer" alt="Обложка" style="width: 100%; object-fit: cover; border: 1px solid #3A352F;">
+                    <img src="@book.CoverImageUrl" class="img-fluid" referrerpolicy="no-referrer" alt="Обложка" style="width: 100%; object-fit: cover; border: 1px solid var(--border-color);">
                 }
                 else
                 {
-                    <div class="d-flex align-items-center justify-content-center text-muted" style="height: 400px; background-color: #1C1A17; border: 1px solid #3A352F;">
+                    <div class="d-flex align-items-center justify-content-center text-muted" style="height: 400px; background-color: var(--bg-card); border: 1px solid var(--border-color);">
                         <span>Обложка отсутствует</span>
                     </div>
                 }
             </div>
 
             <div class="col-md-8">
-                <h2 class="fw-bold mb-1" style="color: #EAE0D5;">@book.Title</h2>
+                <h2 class="fw-bold mb-1" style="color: var(--text-main);">@book.Title</h2>
                 @if (!string.IsNullOrEmpty(book.InternationalTitle))
                 {
                     <h5 class="text-muted fst-italic mb-4">@book.InternationalTitle</h5>
                 }
 
                 <div class="mb-3">
-                    <span class="badge fs-6 me-2" style="background-color: #3A352F; color: #E9C46A;"><i class="bi bi-star-fill"></i> @book.AverageRating.ToString("0.0")</span>
-                    <span class="badge fs-6" style="background-color: #1C1A17; color: #A6998E; border: 1px solid #3A352F;"><i class="bi bi-book"></i> Выдавалась @book.BorrowCount раз</span>
+                    <span class="badge fs-6 me-2" style="background-color: var(--border-color); color: var(--accent-amber);"><i class="bi bi-star-fill"></i> @book.AverageRating.ToString("0.0")</span>
+                    <span class="badge fs-6" style="background-color: var(--bg-main); color: var(--text-muted); border: 1px solid var(--border-color);"><i class="bi bi-book"></i> Выдавалась @book.BorrowCount раз</span>
                 </div>
 
-                <div class="mb-4 p-3 border" style="background-color: #1C1A17; border-color: #3A352F !important; max-width: fit-content;">
+                <div class="mb-4 p-3 border" style="background-color: var(--bg-card); border-color: var(--border-color) !important; max-width: fit-content;">
                     @if (Session.IsLoggedIn)
                     {
                         <div class="d-flex align-items-center gap-2">
@@ -116,17 +116,17 @@ else
                     }
                     else
                     {
-                        <span class="text-muted small"><a href="login" style="color: #D4A373;">Войдите</a>, чтобы поставить оценку.</span>
+                        <span class="text-muted small"><a href="login" style="color: var(--accent-amber);">Войдите</a>, чтобы поставить оценку.</span>
                     }
                 </div>
 
                 <ul class="list-group list-group-flush mb-4">
-                    <li class="list-group-item" style="background-color: transparent; border-bottom: 1px solid #3A352F;"><strong style="color: #E9C46A;">Автор:</strong> @book.Author</li>
-                    <li class="list-group-item" style="background-color: transparent; border-bottom: 1px solid #3A352F;"><strong style="color: #E9C46A;">Год издания:</strong> @(book.Year?.ToString() ?? "Не указан")</li>
-                    <li class="list-group-item" style="background-color: transparent; border-bottom: 1px solid #3A352F;"><strong style="color: #E9C46A;">ISBN:</strong> @(book.Isbn ?? "Не указан")</li>
+                    <li class="list-group-item" style="background-color: transparent; border-bottom: 1px solid var(--border-color);"><strong style="color: var(--text-main);">Автор:</strong> @book.Author</li>
+                    <li class="list-group-item" style="background-color: transparent; border-bottom: 1px solid var(--border-color);"><strong style="color: var(--text-main);">Год издания:</strong> @(book.Year?.ToString() ?? "Не указан")</li>
+                    <li class="list-group-item" style="background-color: transparent; border-bottom: 1px solid var(--border-color);"><strong style="color: var(--text-main);">ISBN:</strong> @(book.Isbn ?? "Не указан")</li>
                 </ul>
 
-                <h5 class="fw-bold" style="color: #E9C46A;">Описание</h5>
+                <h5 class="fw-bold" style="color: var(--text-main);">Описание</h5>
                 <p class="text-muted" style="line-height: 1.6;">@book.Description</p>
 
                 @if (!string.IsNullOrEmpty(book.ExternalLink))
@@ -138,7 +138,7 @@ else
 
                 @if (Session.Role == "Admin")
                 {
-                    <div class="mt-5 border-top pt-4" style="border-color: #3A352F !important;">
+                    <div class="mt-5 border-top pt-4" style="border-color: var(--border-color) !important;">
                         <h6 class="text-muted mb-3">Панель администратора</h6>
                         <button class="btn btn-warning fw-bold" @onclick="StartEdit">Редактировать книгу</button>
                         <button class="btn btn-danger fw-bold ms-2" @onclick="DeleteBookAsync">Удалить книгу</button>
@@ -147,9 +147,9 @@ else
             </div>
         </div>
 
-        <hr style="border-color: #3A352F;" class="mb-4" />
+        <hr style="border-color: var(--border-color);" class="mb-4" />
 
-        <h4 class="fw-bold mb-3" style="color: #E9C46A;">Экземпляры в фонде</h4>
+        <h4 class="fw-bold mb-3" style="color: var(--text-main);">Экземпляры в фонде</h4>
         
         @if (Session.Role == "Admin" && !isEditing)
         {
@@ -170,8 +170,8 @@ else
         }
         else
         {
-            <table class="table table-sm table-bordered w-75 align-middle" style="border-color: #3A352F;">
-                <thead style="background-color: #1C1A17; color: #E9C46A;">
+            <table class="table table-sm table-bordered w-75 align-middle" style="border-color: var(--border-color);">
+                <thead>
                     <tr>
                         <th>ID</th>
                         <th>Инвентарный номер</th>
@@ -211,8 +211,8 @@ else
 
         @if (Session.Role == "Admin")
         {
-            <hr class="mt-5 mb-4" style="border-color: #3A352F;" />
-            <h4 class="fw-bold mb-3" style="color: #E9C46A;">Очередь на эту книгу</h4>
+            <hr class="mt-5 mb-4" style="border-color: var(--border-color);" />
+            <h4 class="fw-bold mb-3" style="color: var(--text-main);">Очередь на эту книгу</h4>
             
             @if (adminHolds == null)
             {
@@ -224,8 +224,8 @@ else
             }
             else
             {
-                <table class="table table-sm table-bordered w-75 align-middle" style="border-color: #3A352F;">
-                    <thead style="background-color: #1C1A17; color: #E9C46A;">
+                <table class="table table-sm table-bordered w-75 align-middle" style="border-color: var(--border-color);">
+                    <thead>
                         <tr>
                             <th>Позиция</th>
                             <th>Читатель</th>
@@ -236,7 +236,7 @@ else
                         @foreach (var h in adminHolds)
                         {
                             <tr>
-                                <td><span class="badge" style="background-color: #3A352F; color: #E9C46A;">@h.OrderNumber</span></td>
+                                <td><span class="badge" style="background-color: var(--border-color); color: var(--text-main);">@h.OrderNumber</span></td>
                                 <td>@h.FullName (@h.Username)</td>
                                 <td>@h.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
                             </tr>
