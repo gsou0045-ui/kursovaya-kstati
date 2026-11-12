@@ -13,6 +13,14 @@
 </div>
 <div class="hud-divider"></div>
 
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+        @message
+        <button type="button" class="btn-close btn-close-white" @onclick="() => message = null"></button>
+    </div>
+}
+
 @if (entries == null)
 {
     <p class="text-muted">Загрузка...</p>
@@ -29,6 +37,7 @@ else
                 <th>Дата и время</th>
                 <th>Действие</th>
                 <th>Описание</th>
+                @if (Session.Role == "Admin") { <th>Управление</th> }
             </tr>
         </thead>
         <tbody>
@@ -42,6 +51,17 @@ else
                         </span>
                     </td>
                     <td>@e.Details</td>
+                    @if (Session.Role == "Admin")
+                    {
+                        <td>
+                            @if (e.ActionType == "BookDelete" && e.EntityId.HasValue)
+                            {
+                                <button class="btn btn-sm btn-outline-warning" @onclick="() => RestoreBookAsync(e.EntityId.Value)">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Восстановить
+                                </button>
+                            }
+                        </td>
+                    }
                 </tr>
             }
         </tbody>
@@ -50,11 +70,17 @@ else
 
 @code {
     private List<HistoryEntry>? entries;
+    private string? message;
+    private bool isError;
 
     protected override async Task OnInitializedAsync()
     {
         if (!Session.IsLoggedIn) return;
+        await LoadHistoryAsync();
+    }
 
+    private async Task LoadHistoryAsync()
+    {
         var request = new HttpRequestMessage(HttpMethod.Get, "api/history");
         request.Headers.Add("X-User-Id", Session.UserId.ToString());
         
@@ -62,6 +88,34 @@ else
         if (response.IsSuccessStatusCode)
         {
             entries = await response.Content.ReadFromJsonAsync<List<HistoryEntry>>();
+        }
+    }
+
+    private async Task RestoreBookAsync(int bookId)
+    {
+        message = null;
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Patch, $"api/books/{bookId}/restore");
+            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+
+            var response = await Http.SendAsync(request);
+            if (response.IsSuccessStatusCode)
+            {
+                message = "Книга успешно восстановлена! Она снова доступна в каталоге.";
+                isError = false;
+                await LoadHistoryAsync();
+            }
+            else
+            {
+                message = $"Ошибка: {response.StatusCode}";
+                isError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Ошибка: {ex.Message}";
+            isError = true;
         }
     }
 

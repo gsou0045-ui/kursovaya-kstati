@@ -141,7 +141,7 @@ else
                     <div class="mt-5 border-top pt-4" style="border-color: var(--border-color) !important;">
                         <h6 class="text-muted mb-3">Панель администратора</h6>
                         <button class="btn btn-warning fw-bold" @onclick="StartEdit">Редактировать книгу</button>
-                        <button class="btn btn-danger fw-bold ms-2" @onclick="DeleteBookAsync">Удалить книгу</button>
+                        <button class="btn btn-danger fw-bold ms-2" @onclick='() => OpenDeleteModal("book", book.Id, book.Title)'>Удалить книгу</button>
                     </div>
                 }
             </div>
@@ -200,7 +200,7 @@ else
                                             Снять резерв
                                         </button>
                                     }
-                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteCopyAsync(c.Id)">Удалить</button>
+                                    <button class="btn btn-sm btn-outline-danger" @onclick='() => OpenDeleteModal("copy", c.Id, c.InventoryNumber)'>Удалить</button>
                                 </td>
                             }
                         </tr>
@@ -246,6 +246,36 @@ else
             }
         }
     }
+
+    <!-- МОДАЛКА ПОДТВЕРЖДЕНИЯ УДАЛЕНИЯ -->
+    @if (showDeleteModal)
+    {
+        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.6); z-index: 1050;">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="background-color: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+                    <div class="modal-header" style="border-bottom: 1px solid var(--border-color);">
+                        <h5 class="modal-title fw-bold">Подтверждение удаления</h5>
+                        <button type="button" class="btn-close btn-close-white" @onclick="CloseDeleteModal"></button>
+                    </div>
+                    <div class="modal-body">
+                        @if (deleteTargetType == "book")
+                        {
+                            <p>Вы уверены, что хотите удалить книгу <strong>«@deleteTargetName»</strong>?</p>
+                            <p class="text-muted small">Это действие скроет книгу и все её экземпляры из каталога.</p>
+                        }
+                        else
+                        {
+                            <p>Вы уверены, что хотите удалить экземпляр <strong>«@deleteTargetName»</strong>?</p>
+                        }
+                    </div>
+                    <div class="modal-footer" style="border-top: 1px solid var(--border-color);">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="CloseDeleteModal">Отмена</button>
+                        <button type="button" class="btn btn-danger fw-bold" @onclick="ConfirmDeleteAsync">Да, удалить</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
 }
 
 @code {
@@ -266,6 +296,11 @@ else
     private string? editCoverImageUrl;
     private string? editInternationalTitle;
     private string? editExternalLink;
+
+    private bool showDeleteModal = false;
+    private string deleteTargetType = ""; 
+    private int deleteTargetId = 0;
+    private string deleteTargetName = "";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -353,6 +388,31 @@ else
             }
         }
         catch (Exception ex) { message = ex.Message; isError = true; }
+    }
+
+    private void OpenDeleteModal(string type, int id, string name)
+    {
+        deleteTargetType = type;
+        deleteTargetId = id;
+        deleteTargetName = name;
+        showDeleteModal = true;
+    }
+
+    private void CloseDeleteModal()
+    {
+        showDeleteModal = false;
+        deleteTargetId = 0;
+        deleteTargetName = "";
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        showDeleteModal = false;
+        
+        if (deleteTargetType == "book")
+            await DeleteBookAsync();
+        else if (deleteTargetType == "copy")
+            await DeleteCopyAsync(deleteTargetId);
     }
 
     private async Task DeleteBookAsync()

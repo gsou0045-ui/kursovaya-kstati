@@ -21,7 +21,7 @@ public class BooksController : ControllerBase
         [FromQuery] string? author, 
         [FromQuery] string? title,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 6)
+        [FromQuery] int pageSize = 8)
     {
         var q = _db.Books.AsQueryable();
         if (!string.IsNullOrWhiteSpace(author))
@@ -98,6 +98,7 @@ public class BooksController : ControllerBase
         {
             UserId = CurrentUser.GetId(HttpContext),
             ActionType = ActionType.BookAdd,
+            EntityId = book.Id,
             Details = $"Добавлена книга \"{book.Title}\""
         });
         await _db.SaveChangesAsync();
@@ -130,6 +131,7 @@ public class BooksController : ControllerBase
         {
             UserId = CurrentUser.GetId(HttpContext),
             ActionType = ActionType.BookUpdate,
+            EntityId = book.Id,
             Details = $"Обновлена книга \"{book.Title}\""
         });
         await _db.SaveChangesAsync();
@@ -144,7 +146,11 @@ public class BooksController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var book = await _db.Books.Include(b => b.Copies).Include(b => b.Holds).FirstOrDefaultAsync(b => b.Id == id);
+        var book = await _db.Books
+            .Include(b => b.Copies)
+            .Include(b => b.Holds)
+            .FirstOrDefaultAsync(b => b.Id == id);
+            
         if (book is null) return NotFound(new { error = "Книга не найдена" });
 
         var activeBorrows = await _db.Borrows.Where(br => br.Copy.BookId == id && br.ReturnedAt == null).AnyAsync();
@@ -156,15 +162,38 @@ public class BooksController : ControllerBase
         if (book.Holds.Any())
             return BadRequest(new { error = "Нельзя удалить книгу с активной очередью" });
 
-        _db.Books.Remove(book);
+        book.IsDeleted = true;
+
         _db.History.Add(new History
         {
             UserId = CurrentUser.GetId(HttpContext),
             ActionType = ActionType.BookDelete,
+            EntityId = book.Id,
             Details = $"Удалена книга \"{book.Title}\""
         });
         await _db.SaveChangesAsync();
         return NoContent();
+    }
+
+    [HttpPatch("{id:int}/restore")]
+    public async Task<IActionResult> Restore(int id)
+    {
+        var book = await _db.Books.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == id);
+        
+        if (book is null) return NotFound(new { error = "Книга не найдена" });
+        if (!book.IsDeleted) return BadRequest(new { error = "Книга не удалена" });
+
+        book.IsDeleted = false;
+
+        _db.History.Add(new History
+        {
+            UserId = CurrentUser.GetId(HttpContext),
+            ActionType = ActionType.BookAdd,
+            EntityId = book.Id,
+            Details = $"Восстановлена книга \"{book.Title}\""
+        });
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "Книга восстановлена" });
     }
 
     [HttpPost("{id:int}/rate")]

@@ -23,6 +23,7 @@ public class LibraryDbContext : DbContext
         });
         mb.Entity<Book>(e =>
         {
+            e.HasQueryFilter(b => !b.IsDeleted); // <-- ДОБАВИТЬ ЭТО
             e.HasIndex(b => b.ISBN).IsUnique();
             e.Property(b => b.Title).HasMaxLength(300).IsRequired();
             e.Property(b => b.Author).HasMaxLength(200).IsRequired();

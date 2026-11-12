@@ -53,6 +53,9 @@ namespace LibraryServer.Migrations
                     b.Property<string>("InternationalTitle")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("RatingCount")
                         .HasColumnType("INTEGER");
 
@@ -156,6 +159,9 @@ namespace LibraryServer.Migrations
                     b.Property<string>("Details")
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("EntityId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("Timestamp")
                         .HasColumnType("TEXT");

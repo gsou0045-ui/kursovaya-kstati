@@ -70,6 +70,7 @@ public class HistoryEntry
     public string ActionType { get; set; } = "";
     public DateTime Timestamp { get; set; }
     public string? Details { get; set; }
+    public int? EntityId { get; set; }
 }
 
 public class AdminHoldInfo
