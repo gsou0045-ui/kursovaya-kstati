@@ -1,10 +1,10 @@
 :root[data-theme="dark"] {
-    --bg-main: #12100E;
-    --bg-sidebar: #1C1A17;
-    --bg-hero: #1C1A17;
-    --bg-card: #1C1A17;
+    --bg-main: #0F0D0C;
+    --bg-sidebar: #141110;
+    --bg-hero: #161311;
+    --bg-card: #1A1614;
     --text-main: #E9C46A;
-    --text-muted: #A6998E;
+    --text-muted: #9E9589;
     --accent-amber: #D4A373; 
     --accent-gold: #E9C46A;
     --border-color: #3A352F;
@@ -85,12 +85,12 @@ body {
     text-decoration: none;
 }
 .nav-link:hover, .nav-link.active {
-    color: var(--accent-amber) !important;
-    background-color: rgba(30, 64, 175, 0.1) !important;
+    color: var(--text-main) !important; 
+    background-color: rgba(233, 196, 106, 0.1) !important;
 }
-:root[data-theme="dark"] .nav-link:hover, 
-:root[data-theme="dark"] .nav-link.active {
-    background-color: rgba(212, 163, 115, 0.1) !important;
+:root[data-theme="light"] .nav-link:hover, 
+:root[data-theme="light"] .nav-link.active {
+    background-color: rgba(35, 78, 112, 0.1) !important;
 }
 
 .nav-icon {
@@ -330,7 +330,7 @@ body {
     transition: transform 0.2s ease, border-color 0.3s ease, background-color 0.3s ease;
     position: relative;
     cursor: pointer;
-    overflow: visible !important; 
+    overflow: hidden !important; 
 }
 .feature-card:hover {
     transform: translateY(-5px);
@@ -363,25 +363,33 @@ body {
 }
 .tilt-card:hover { z-index: 2; }
 
+/* --- АНИМИРОВАННЫЙ БЛИК (ЧЕРЕЗ TRANSLATE) --- */
 .card-shimmer {
     position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    border-radius: inherit;
-    background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.1) 25%, transparent 30%);
-    background-size: 200% 200%;
-    background-position: 100% 100%;
+    top: 0;
+    left: -100%; /* Начинает за левым краем */
+    width: 50%; /* Ширина полосы света */
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+    transform: skewX(-20deg); /* Наклоняем полосу */
     opacity: 0;
-    transition: opacity 0.3s ease, background-position 0.5s ease;
     pointer-events: none;
     z-index: 1;
-    overflow: hidden;
 }
+
 :root[data-theme="light"] .card-shimmer {
-    background: linear-gradient(105deg, transparent 20%, rgba(30, 64, 175, 0.1) 25%, transparent 30%);
+    background: linear-gradient(90deg, transparent, rgba(30, 64, 175, 0.15), transparent);
 }
+
+/* При наведении запускаем анимацию */
 .feature-card:hover .card-shimmer {
     opacity: 1;
-    background-position: 0% 0%;
+    animation: shimmerSweep 1.5s infinite linear;
+}
+
+@keyframes shimmerSweep {
+    0% { left: -100%; }
+    100% { left: 200%; }
 }
 
 .card-content {

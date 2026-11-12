@@ -12,6 +12,8 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
     <link href="css/app.css" rel="stylesheet" />
     <link href="css/custom.css" rel="stylesheet" />
     <link href="LibraryWebClient.styles.css" rel="stylesheet" />
@@ -32,12 +34,14 @@
             if (typeof updateNeuronColors === 'function') {
                 updateNeuronColors();
             }
+            if (typeof renderStatsCharts === 'function') {
+                const kpiData = JSON.parse(localStorage.getItem('last_kpi') || '{}');
+                const trendData = JSON.parse(localStorage.getItem('last_trend') || '[]');
+                if (kpiData.totalBooks) renderStatsCharts(kpiData, trendData);
+            }
         }
 
-        window.getTheme = function() {
-            return document.documentElement.getAttribute('data-theme');
-        }
-
+        window.getTheme = function() { return document.documentElement.getAttribute('data-theme'); }
         window.changeIcon = function(iconClass) {
             const el = document.getElementById('themeIcon');
             if (el) el.className = `bi ${iconClass}`;
@@ -106,6 +110,89 @@
         });
     </script>
 
+    <!-- Chart.js Render Logic -->
+    <script>
+        let trendChartInstance = null;
+        let statusChartInstance = null;
+
+        window.renderStatsCharts = function(kpi, trendData) {
+            localStorage.setItem('last_kpi', JSON.stringify(kpi));
+            localStorage.setItem('last_trend', JSON.stringify(trendData));
+
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            
+            const style = getComputedStyle(document.documentElement);
+            const textColor = style.getPropertyValue('--text-main').trim();
+            const gridColor = isLight ? 'rgba(20, 29, 43, 0.1)' : 'rgba(242, 237, 228, 0.1)';
+            const accentColor = style.getPropertyValue('--accent-gold').trim();
+            const bgFillColor = isLight ? 'rgba(35, 78, 112, 0.2)' : 'rgba(233, 196, 106, 0.2)';
+
+            Chart.defaults.color = textColor;
+            Chart.defaults.font.family = "'Segoe UI', sans-serif";
+
+            const ctxTrend = document.getElementById('trendChart');
+            if (ctxTrend) {
+                if (trendChartInstance) trendChartInstance.destroy();
+                
+                trendChartInstance = new Chart(ctxTrend, {
+                    type: 'line',
+                    data: {
+                        labels: trendData.map(d => d.Date),
+                        datasets: [{
+                            label: 'Выдано книг',
+                            data: trendData.map(d => d.Count),
+                            borderColor: accentColor,
+                            backgroundColor: bgFillColor,
+                            borderWidth: 2,
+                            pointBackgroundColor: accentColor,
+                            pointBorderColor: accentColor,
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { color: gridColor } },
+                            y: { grid: { color: gridColor }, beginAtZero: true, ticks: { stepSize: 1 } }
+                        }
+                    }
+                });
+            }
+
+            const ctxStatus = document.getElementById('statusChart');
+            if (ctxStatus) {
+                if (statusChartInstance) statusChartInstance.destroy();
+                
+                statusChartInstance = new Chart(ctxStatus, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Выдано', 'Свободно'],
+                        datasets: [{
+                            data: [kpi.totalBorrowed, kpi.totalAvailable],
+                            backgroundColor: [
+                                accentColor,
+                                isLight ? '#D1D8E2' : '#3A352F'
+                            ],
+                            borderWidth: 0,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { color: textColor } }
+                        }
+                    }
+                });
+            }
+        }
+    </script>
+
     <script>
         let canvas, ctx, neurons = [], particles = [], shockwaves = [];
         let animationId;
@@ -119,9 +206,9 @@
             const isLight = document.documentElement.getAttribute('data-theme') === 'light';
             neurons.forEach(n => {
                 if (isLight) {
-                    n.colorHue = 220 + (n.energy / MAX_ENERGY) * 100; // 220 (синий) -> 320 (магента)
+                    n.colorHue = 220 + (n.energy / MAX_ENERGY) * 100;
                 } else {
-                    n.colorHue = 50 - (n.energy / MAX_ENERGY) * 80; // 50 (желтый) -> -30 (фиолетовый)
+                    n.colorHue = 50 - (n.energy / MAX_ENERGY) * 80; 
                     if (n.colorHue < 0) n.colorHue += 360;
                 }
             });
@@ -539,11 +626,6 @@
                 const rotateY = ((x - centerX) / centerX) * 10;
 
                 card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
-                
-                const shimmer = card.querySelector('.card-shimmer');
-                if (shimmer) {
-                    shimmer.style.backgroundPosition = `${(x / rect.width) * 100}% ${(y / rect.height) * 100}%`;
-                }
             });
 
             document.body.addEventListener('mouseout', function(e) {

@@ -4,7 +4,7 @@
 
 <div class="top-row ps-3 navbar" style="background-color: var(--bg-sidebar); border-bottom: 1px solid var(--border-color);">
     <div class="container-fluid">
-        <a class="navbar-brand fw-bold" href="" style="color: var(--accent-amber); letter-spacing: 1px;">
+        <a class="navbar-brand fw-bold" href="" style="color: var(--text-main); letter-spacing: 1px;">
             <i class="bi bi-shield-lock me-2"></i>Книжный Бункер
         </a>
         <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
@@ -50,6 +50,11 @@
                     <div class="nav-item px-2 mb-1">
                         <NavLink class="nav-link" href="add-book">
                             <i class="bi bi-plus-square nav-icon"></i> Добавить книгу
+                        </NavLink>
+                    </div>
+                    <div class="nav-item px-2 mb-1">
+                        <NavLink class="nav-link" href="stats">
+                            <i class="bi bi-bar-chart-line nav-icon"></i> Статистика
                         </NavLink>
                     </div>
                 }

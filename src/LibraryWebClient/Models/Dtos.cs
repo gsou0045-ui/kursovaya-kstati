@@ -83,3 +83,38 @@ public class AdminHoldInfo
     public string Username { get; set; } = "";
     public string FullName { get; set; } = "";
 }
+public class StatsResponse
+{
+    public KpiData Kpi { get; set; } = new();
+    public List<TopBookDto> TopBooks { get; set; } = new();
+    public List<TopReaderDto> TopReaders { get; set; } = new();
+    public List<TrendPointDto> Trend { get; set; } = new();
+}
+
+public class KpiData
+{
+    public int TotalBooks { get; set; }
+    public int TotalBorrowed { get; set; }
+    public int TotalAvailable { get; set; }
+    public int TotalUsers { get; set; }
+    public int TotalHolds { get; set; }
+}
+
+public class TopBookDto
+{
+    public string Title { get; set; } = "";
+    public int Count { get; set; }
+}
+
+public class TopReaderDto
+{
+    public string Username { get; set; } = "";
+    public string FullName { get; set; } = "";
+    public int Count { get; set; }
+}
+
+public class TrendPointDto
+{
+    public string Date { get; set; } = "";
+    public int Count { get; set; }
+}

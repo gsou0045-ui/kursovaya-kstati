@@ -2,40 +2,26 @@ using LibraryServer.Models;
 using LibraryServer.Services;
 using Microsoft.EntityFrameworkCore;
 namespace LibraryServer.Data;
+
 public static class SeedData
 {
     public static async Task InitializeAsync(LibraryDbContext db)
     {
         if (await db.Users.AnyAsync())
             return;
+
         var (adminHash, adminSalt) = PasswordHasher.Hash("admin");
         var (readerHash, readerSalt) = PasswordHasher.Hash("reader");
-        var admin = new User
-        {
-            Username = "admin",
-            PasswordHash = adminHash,
-            Salt = adminSalt,
-            FullName = "Админ",
-            Role = UserRole.Admin
-        };
-        var reader1 = new User
-        {
-            Username = "reader1",
-            PasswordHash = readerHash,
-            Salt = readerSalt,
-            FullName = "Кто-то-там Кто-то-там Кто-то-тамович",
-            Role = UserRole.Reader
-        };
-        var reader2 = new User
-        {
-            Username = "reader2",
-            PasswordHash = readerHash,
-            Salt = readerSalt,
-            FullName = "Фамилия Имя Отчество",
-            Role = UserRole.Reader
-        };
-        db.Users.AddRange(admin, reader1, reader2);
+
+        var admin = new User { Username = "admin", PasswordHash = adminHash, Salt = adminSalt, FullName = "Админ", Role = UserRole.Admin };
+        var reader1 = new User { Username = "reader1", PasswordHash = readerHash, Salt = readerSalt, FullName = "Кто-то-там Кто-то-там Кто-то-тамович", Role = UserRole.Reader };
+        var reader2 = new User { Username = "reader2", PasswordHash = readerHash, Salt = readerSalt, FullName = "Фамилия Имя Отчество", Role = UserRole.Reader };
+        var reader3 = new User { Username = "reader3", PasswordHash = readerHash, Salt = readerSalt, FullName = "Сидоров Алексей", Role = UserRole.Reader };
+        var reader4 = new User { Username = "reader4", PasswordHash = readerHash, Salt = readerSalt, FullName = "Козлова Елена", Role = UserRole.Reader };
+        
+        db.Users.AddRange(admin, reader1, reader2, reader3, reader4);
         await db.SaveChangesAsync();
+
         var book1 = new Book
         {
             Title = "Монолог фармацевта",
@@ -61,7 +47,6 @@ public static class SeedData
             ExternalLink = "https://mangalib.me/ru/manga/197--evangelion?ui=12127738",
             AverageRating = 9.38,
             BorrowCount = 127
-
         };
         var book3 = new Book
         {
@@ -102,16 +87,83 @@ public static class SeedData
             AverageRating = 9.4,
             BorrowCount = 112
         };
+
         db.Books.AddRange(book1, book2, book3, book4, book5);
         await db.SaveChangesAsync();
-        db.BookCopies.AddRange(
+
+        var copies = new List<BookCopy>
+        {
             new BookCopy {BookId = book1.Id, InventoryNumber = "INV-001", Status = CopyStatus.Available},
             new BookCopy {BookId = book1.Id, InventoryNumber = "INV-002", Status = CopyStatus.Available},
             new BookCopy {BookId = book2.Id, InventoryNumber = "INV-003", Status = CopyStatus.Available},
             new BookCopy {BookId = book3.Id, InventoryNumber = "INV-004", Status = CopyStatus.Available},
             new BookCopy {BookId = book3.Id, InventoryNumber = "INV-005", Status = CopyStatus.Available},
             new BookCopy {BookId = book3.Id, InventoryNumber = "INV-006", Status = CopyStatus.Available}
-        );
+        };
+        
+        db.BookCopies.AddRange(copies);
+        await db.SaveChangesAsync();
+
+        var random = new Random();
+        var readersList = new[] { reader1, reader2, reader3, reader4 };
+        var borrows = new List<Borrow>();
+
+        for (int dayOffset = 6; dayOffset >= 0; dayOffset--)
+        {
+            int borrowsToday = random.Next(1, 5); 
+            
+            for (int i = 0; i < borrowsToday; i++)
+            {
+                var copy = copies[random.Next(copies.Count)];
+                var reader = readersList[random.Next(readersList.Length)];
+                var borrowDate = DateTime.UtcNow.AddDays(-dayOffset).AddHours(-random.Next(1, 10));
+
+                bool isReturned = random.Next(100) < 60; 
+                
+                var borrow = new Borrow
+                {
+                    CopyId = copy.Id,
+                    UserId = reader.Id,
+                    BorrowedAt = borrowDate,
+                    DueDate = borrowDate.AddDays(14),
+                    ReturnedAt = isReturned ? borrowDate.AddDays(random.Next(1, 3)) : null
+                };
+
+                borrows.Add(borrow);
+
+                if (!isReturned)
+                {
+                    copy.Status = CopyStatus.Borrowed;
+                }
+            }
+        }
+        
+        db.Borrows.AddRange(borrows);
+        await db.SaveChangesAsync();
+
+        var popularBook = book2;
+        var popularCopies = copies.Where(c => c.BookId == popularBook.Id).ToList();
+        
+        foreach (var c in popularCopies)
+        {
+            c.Status = CopyStatus.Borrowed;
+        }
+
+        db.HoldQueue.Add(new HoldQueue
+        {
+            BookId = popularBook.Id,
+            UserId = reader1.Id,
+            OrderNumber = 1,
+            CreatedAt = DateTime.UtcNow.AddHours(-2)
+        });
+        db.HoldQueue.Add(new HoldQueue
+        {
+            BookId = popularBook.Id,
+            UserId = reader2.Id,
+            OrderNumber = 2,
+            CreatedAt = DateTime.UtcNow.AddHours(-1)
+        });
+
         await db.SaveChangesAsync();
     }
 }
