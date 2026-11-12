@@ -4,120 +4,138 @@
 @inject HttpClient Http
 @inject UserSession Session
 @inject IJSRuntime JS
+@inject NavigationManager Nav
 
-<h3 class="mb-3 fw-bold" style="color: var(--text-main); letter-spacing: 1px;">
-    <i class="bi bi-graph-up me-2" style="color: var(--text-main);"></i>Панель аналитики
-</h3>
-
-<div class="hud-header-row">
-    <div class="breadcrumb-hud">Главная <span class="slash">/</span> Статистика</div>
-    <div class="counter-hud">Системный мониторинг</div>
-</div>
-<div class="hud-divider"></div>
-
-@if (stats == null)
+@if (Session.Role != "Admin")
 {
-    <p class="text-muted">Загрузка данных...</p>
+    <div class="alert alert-danger mt-4" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+        <i class="bi bi-shield-lock me-2"></i> Доступ запрещен. Эта страница доступна только администратору.
+    </div>
 }
 else
 {
-    <!-- KPI Карточки -->
-    <div class="row g-4 mb-5">
-        <div class="col-md-3">
-            <div class="card p-3 h-100" style="border-left: 4px solid var(--accent-amber);">
-                <h6 class="text-muted small fw-bold text-uppercase mb-1">Всего книг</h6>
-                <h2 class="fw-bold mb-0" style="color: var(--text-main);">@stats.Kpi.TotalBooks</h2>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card p-3 h-100" style="border-left: 4px solid #198754;">
-                <h6 class="text-muted small fw-bold text-uppercase mb-1">Выдано сейчас</h6>
-                <h2 class="fw-bold mb-0" style="color: var(--text-main);">@stats.Kpi.TotalBorrowed</h2>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card p-3 h-100" style="border-left: 4px solid #0dcaf0;">
-                <h6 class="text-muted small fw-bold text-uppercase mb-1">В очереди</h6>
-                <h2 class="fw-bold mb-0" style="color: var(--text-main);">@stats.Kpi.TotalHolds</h2>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card p-3 h-100" style="border-left: 4px solid var(--accent-gold);">
-                <h6 class="text-muted small fw-bold text-uppercase mb-1">Читателей</h6>
-                <h2 class="fw-bold mb-0" style="color: var(--text-main);">@stats.Kpi.TotalUsers</h2>
-            </div>
-        </div>
-    </div>
+    <h3 class="mb-3 fw-bold" style="color: var(--text-main); letter-spacing: 1px;">
+        <i class="bi bi-graph-up me-2" style="color: var(--text-main);"></i>Панель аналитики
+    </h3>
 
-    <!-- Графики -->
-    <div class="row g-4 mb-5">
-        <div class="col-md-8">
-            <div class="card p-4 h-100">
-                <h5 class="fw-bold mb-4" style="color: var(--text-main);">Динамика выдач за 7 дней</h5>
-                <div style="position: relative; height: 300px; width: 100%;">
-                    <canvas id="trendChart"></canvas>
+    <div class="hud-header-row">
+        <div class="breadcrumb-hud">Главная <span class="slash">/</span> Статистика</div>
+        <div class="counter-hud">Системный мониторинг</div>
+    </div>
+    <div class="hud-divider"></div>
+
+    @if (stats == null)
+    {
+        <p class="text-muted">Загрузка данных...</p>
+    }
+    else
+    {
+        <div class="row g-4 mb-5">
+            <div class="col-md-3">
+                <div class="card p-3 h-100" style="border-left: 4px solid var(--accent-amber);">
+                    <h6 class="text-muted small fw-bold text-uppercase mb-1">Всего книг</h6>
+                    <h2 class="fw-bold mb-0" style="color: var(--text-main);">@stats.Kpi.TotalBooks</h2>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-3 h-100" style="border-left: 4px solid #198754;">
+                    <h6 class="text-muted small fw-bold text-uppercase mb-1">Выдано сейчас</h6>
+                    <h2 class="fw-bold mb-0" style="color: var(--text-main);">@stats.Kpi.TotalBorrowed</h2>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-3 h-100" style="border-left: 4px solid #0dcaf0;">
+                    <h6 class="text-muted small fw-bold text-uppercase mb-1">В очереди</h6>
+                    <h2 class="fw-bold mb-0" style="color: var(--text-main);">@stats.Kpi.TotalHolds</h2>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card p-3 h-100" style="border-left: 4px solid var(--accent-gold);">
+                    <h6 class="text-muted small fw-bold text-uppercase mb-1">Читателей</h6>
+                    <h2 class="fw-bold mb-0" style="color: var(--text-main);">@stats.Kpi.TotalUsers</h2>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card p-4 h-100">
-                <h5 class="fw-bold mb-4" style="color: var(--text-main);">Статус фонда</h5>
-                <div style="position: relative; height: 300px; width: 100%;">
-                    <canvas id="statusChart"></canvas>
+
+        <div class="row g-4 mb-5">
+            <div class="col-md-8">
+                <div class="card p-4 h-100">
+                    <h5 class="fw-bold mb-4" style="color: var(--text-main);">Динамика выдач и возвратов (7 дней)</h5>
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card p-4 h-100">
+                    <h5 class="fw-bold mb-4" style="color: var(--text-main);">Статус фонда</h5>
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="statusChart"></canvas>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Топы -->
-    <div class="row g-4">
-        <div class="col-md-6">
-            <div class="card p-4 h-100">
-                <h5 class="fw-bold mb-4" style="color: var(--text-main);">Топ-5 книг</h5>
-                <table class="table table-sm">
-                    <tbody>
-                        @foreach (var b in stats.TopBooks)
-                        {
-                            <tr>
-                                <td>@b.Title</td>
-                                <td class="text-end fw-bold" style="color: var(--accent-amber);">@b.Count</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card p-4 h-100">
+                    <h5 class="fw-bold mb-4" style="color: var(--text-main);">Топ-5 книг</h5>
+                    <table class="table table-sm">
+                        <tbody>
+                            @foreach (var b in stats.TopBooks)
+                            {
+                                <tr>
+                                    <td>@b.Title</td>
+                                    <td class="text-end fw-bold" style="color: var(--accent-amber);">@b.Count</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card p-4 h-100">
+                    <h5 class="fw-bold mb-4" style="color: var(--text-main);">Топ-5 читателей</h5>
+                    <table class="table table-sm">
+                        <tbody>
+                            @foreach (var r in stats.TopReaders)
+                            {
+                                <tr>
+                                    <td>@r.FullName (@r.Username)</td>
+                                    <td class="text-end fw-bold" style="color: var(--accent-amber);">@r.Count</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
-        <div class="col-md-6">
-            <div class="card p-4 h-100">
-                <h5 class="fw-bold mb-4" style="color: var(--text-main);">Топ-5 читателей</h5>
-                <table class="table table-sm">
-                    <tbody>
-                        @foreach (var r in stats.TopReaders)
-                        {
-                            <tr>
-                                <td>@r.FullName (@r.Username)</td>
-                                <td class="text-end fw-bold" style="color: var(--accent-amber);">@r.Count</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
+    }
 }
 
 @code {
     private StatsResponse? stats;
+    private bool chartsRendered = false;
 
     protected override async Task OnInitializedAsync()
     {
-        stats = await Http.GetFromJsonAsync<StatsResponse>("api/stats");
+        if (Session.Role != "Admin") return;
+
+        var request = new HttpRequestMessage(HttpMethod.Get, "api/stats");
+        request.Headers.Add("X-User-Id", Session.UserId.ToString());
+
+        var response = await Http.SendAsync(request);
+        if (response.IsSuccessStatusCode)
+        {
+            stats = await response.Content.ReadFromJsonAsync<StatsResponse>();
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && stats != null)
+        if (stats != null && !chartsRendered)
         {
+            chartsRendered = true;
             await JS.InvokeVoidAsync("renderStatsCharts", stats.Kpi, stats.Trend);
         }
     }
@@ -156,5 +174,6 @@ else
     {
         public string Date { get; set; } = "";
         public int Count { get; set; }
+        public int Returns { get; set; }
     }
 }

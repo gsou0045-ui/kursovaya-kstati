@@ -1,22 +1,26 @@
 @page "/aquarium"
+@using LibraryWebClient.Services
+@using LibraryWebClient.Models
+@using System.Net.Http.Json
 @inject IJSRuntime JS
+@inject HttpClient Http
+@inject UserSession Session
+@inject NavigationManager Nav
+@implements IDisposable
 
 <div class="text-center mt-3">
-    <h2 class="fw-bold" style="color: var(--text-main); letter-spacing: 1px;">Скрасьте ожидание</h2>
-    <p class="text-muted">Нажмите на любое место в аквариуме и наблюдайте (и взаимодействуйте).</p>
+    <h2 class="fw-bold" style="color: var(--text-main); letter-spacing: 1px;">Игры с приставкой -нейро</h2>
+    <p class="text-muted">Кликай внутри прямоугольника!</p>
     
-    <div class="d-flex justify-content-center mb-3">
+    <div class="d-flex justify-content-center mb-3" style="position: relative; z-index: 10;">
         <canvas id="aquariumCanvas" width="900" height="550" 
-                style="background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; cursor: crosshair;">
+                style="background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; cursor: crosshair; position: relative; z-index: 10;">
         </canvas>
     </div>
     
-    <div class="d-flex gap-3 justify-content-center">
+    <div class="d-flex gap-3 justify-content-center mb-4">
         <button class="btn btn-outline-secondary fw-bold px-4" @onclick="Restart">
             <i class="bi bi-arrow-clockwise"></i> Очистить
-        </button>
-        <button class="btn btn-outline-secondary fw-bold px-4" @onclick="SpawnNeuron">
-            <i class="bi bi-plus-circle"></i> Создать нейрон
         </button>
         <button class="btn btn-primary fw-bold px-4" @onclick="ToggleAuto">
             <i class="bi bi-robot"></i> Авто-симуляция
@@ -24,16 +28,351 @@
     </div>
 </div>
 
+@if (Session.IsLoggedIn)
+{
+    <div class="container mt-4 mb-5" style="max-width: 900px;">
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color);">
+                @message
+                <button type="button" class="btn-close btn-close-white" @onclick="() => message = null"></button>
+            </div>
+        }
+
+        <!-- ОТЛАДОЧНАЯ ИНФА -->
+        <div class="alert alert-info py-1 px-2" style="font-size: 0.8rem;">
+            <strong>Debug:</strong> @debugInfo
+        </div>
+
+        <div class="row g-4">
+            <!-- БАЛАНС -->
+            <div class="col-md-12">
+                <div class="card p-3 d-flex flex-row justify-content-between align-items-center" style="border-left: 4px solid var(--accent-gold);">
+                    <div>
+                        <h6 class="text-muted small fw-bold text-uppercase mb-1">Баланс Нейро-Люменов</h6>
+                        <h3 class="fw-bold mb-0" style="color: var(--text-main);"><i class="bi bi-droplet-fill" style="color: var(--accent-gold);"></i> @points</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- МАГАЗИН -->
+            <div class="col-md-5">
+                <div class="card p-3 h-100">
+                    <h5 class="fw-bold mb-3" style="color: var(--text-main);">Коробочки</h5>
+                    @if (shopItems == null) { <p>Загрузка...</p> }
+                    else if (!shopItems.Any()) { <p class="text-muted">В магазине пусто.</p> }
+                    else
+                    {
+                        @foreach (var item in shopItems.Where(i => i.Type == "LootBox"))
+                        {
+                            <div class="border rounded p-3 mb-2" style="border-color: var(--border-color) !important; background-color: var(--bg-main);">
+                                <div class="d-flex justify-content-between align-items-center gap-3">
+                                    <div>
+                                        <h6 class="fw-bold mb-1" style="color: var(--accent-gold);">@item.Name</h6>
+                                        <small class="text-muted d-block" style="line-height: 1.2;">@item.Description</small>
+                                    </div>
+                                    <button class="btn btn-sm btn-primary fw-bold" style="width: 90px; flex-shrink: 0;" @onclick="() => OpenChest(item.Id)" disabled="@(points < item.Price)">
+                                        @item.Price <i class="bi bi-droplet"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+            <!-- ИНВЕНТАРЬ -->
+            <div class="col-md-7">
+                <div class="card p-3 h-100">
+                    <h5 class="fw-bold mb-3" style="color: var(--text-main);">Мои сущности (В аквариуме: @equippedCount/5)</h5>
+                    @if (inventory == null) { <p>Загрузка...</p> }
+                    else if (!inventory.Any()) { <p class="text-muted small">Пусто. Купи коробочку!</p> }
+                    else
+                    {
+                        <div style="max-height: 300px; overflow-y: auto;">
+                            @foreach (var inv in inventory)
+                            {
+                                <div class="border rounded p-2 mb-2 d-flex justify-content-between align-items-center gap-2" style="border-color: var(--border-color) !important; background-color: var(--bg-main);">
+                                    <div>
+                                        <span class="badge @GetRarityClass(inv.Rarity) me-2">@inv.Rarity</span>
+                                        <strong style="color: var(--text-main);">@inv.Name</strong>
+                                    </div>
+                                    <div class="d-flex gap-2" style="flex-shrink: 0;">
+                                        @if (inv.IsEquipped)
+                                        {
+                                            <button class="btn btn-sm btn-outline-danger" style="width: 90px;" @onclick="() => UnequipItem(inv.Id)">Убрать</button>
+                                        }
+                                        else
+                                        {
+                                            <button class="btn btn-sm btn-outline-success" style="width: 90px;" @onclick="() => EquipItem(inv.Id)" disabled="@(equippedCount >= 5)">Выпустить</button>
+                                            <button class="btn btn-sm btn-outline-warning" style="width: 90px;" @onclick="() => SellItem(inv.Id)">Продать</button>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- БИРЖА -->
+            <div class="col-md-12 mt-4">
+                <div class="card p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0" style="color: var(--text-main);"><i class="bi bi-graph-up-arrow" style="color: var(--accent-gold);"></i> Коралловая Биржа</h5>
+                        <small class="text-muted" id="marketTimer">Обновление через: 30 сек.</small>
+                    </div>
+                    <div class="row text-center">
+                        @if (market == null) { <p>Загрузка данных...</p> }
+                        else
+                        {
+                            @foreach (var m in market)
+                            {
+                                var isUp = m.ChangePercent >= 0;
+                                var colorClass = isUp ? "text-success" : "text-danger";
+                                var iconClass = isUp ? "bi-arrow-up-right" : "bi-arrow-down-right";
+                                <div class="col-md-3">
+                                    <div class="border rounded p-2" style="border-color: var(--border-color) !important; background-color: var(--bg-main);">
+                                        <h6 class="fw-bold" style="color: var(--text-main);">@m.Category</h6>
+                                        <h4 class="@colorClass fw-bold mb-0">
+                                            <i class="bi @iconClass"></i> @Math.Abs(m.ChangePercent)%
+                                        </h4>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
+    private int points = 0;
+    private int equippedCount = 0;
+    private string? message;
+    private bool isError;
+    private string debugInfo = "Ожидание...";
+    private List<ShopItemDto>? shopItems;
+    private List<InventoryItemDto>? inventory;
+    private List<MarketCategoryDto>? market;
+    private DotNetObjectReference<Aquarium>? objRef;
+    private System.Threading.Timer? _marketTimer;
+
+    protected override void OnInitialized()
+    {
+        objRef = DotNetObjectReference.Create(this);
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            await JS.InvokeVoidAsync("startAquarium");
+            try
+            {
+                await JS.InvokeVoidAsync("startAquarium", objRef);
+                if (Session.IsLoggedIn)
+                {
+                    await LoadShopDataAsync();
+                    await LoadMarketAsync();
+                    StartMarketTimer();
+                }
+            }
+            catch (Exception ex)
+            {
+                debugInfo = $"Init error: {ex.Message}";
+            }
         }
     }
 
+    [JSInvokable]
+    public async Task OnCanvasClick()
+    {
+        if (!Session.IsLoggedIn) return;
+        try
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, "api/shop/click-pulse");
+            req.Headers.Add("X-User-Id", Session.UserId.ToString());
+            var res = await Http.SendAsync(req);
+            if (res.IsSuccessStatusCode)
+            {
+                var data = await res.Content.ReadFromJsonAsync<PointUpdate>();
+                if (data != null)
+                {
+                    points = data.Points;
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+        }
+        catch (Exception ex) { Console.WriteLine($"Click error: {ex.Message}"); }
+    }
+
+    [JSInvokable]
+    public async Task OnNeuronPopped()
+    {
+        if (!Session.IsLoggedIn) return;
+        try
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, "api/shop/neuron-pop");
+            req.Headers.Add("X-User-Id", Session.UserId.ToString());
+            var res = await Http.SendAsync(req);
+            if (res.IsSuccessStatusCode)
+            {
+                var data = await res.Content.ReadFromJsonAsync<PointUpdate>();
+                if (data != null)
+                {
+                    points = data.Points;
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+        }
+        catch (Exception ex) { Console.WriteLine($"Pop error: {ex.Message}"); }
+    }
+
+    private void StartMarketTimer()
+    {
+        _marketTimer = new System.Threading.Timer(async _ =>
+        {
+            await InvokeAsync(async () =>
+            {
+                await LoadMarketAsync();
+                StateHasChanged();
+            });
+        }, null, 30000, 30000);
+    }
+
+    private async Task LoadMarketAsync()
+    {
+        try
+        {
+            var res = await Http.GetFromJsonAsync<List<MarketCategoryDto>>("api/shop/market");
+            if (res != null) market = res;
+        }
+        catch (Exception ex) { Console.WriteLine($"Market load error: {ex.Message}"); }
+    }
+
+    private async Task LoadShopDataAsync()
+    {
+        try
+        {
+            var reqShop = new HttpRequestMessage(HttpMethod.Get, "api/shop");
+            reqShop.Headers.Add("X-User-Id", Session.UserId.ToString());
+            var resShop = await Http.SendAsync(reqShop);
+            if (resShop.IsSuccessStatusCode)
+            {
+                var data = await resShop.Content.ReadFromJsonAsync<ShopResponse>();
+                if (data != null) { points = data.Points; shopItems = data.Items; }
+            }
+
+            var reqInv = new HttpRequestMessage(HttpMethod.Get, "api/shop/inventory");
+            reqInv.Headers.Add("X-User-Id", Session.UserId.ToString());
+            var resInv = await Http.SendAsync(reqInv);
+            if (resInv.IsSuccessStatusCode)
+            {
+                var data = await resInv.Content.ReadFromJsonAsync<InventoryResponse>();
+                if (data != null)
+                {
+                    points = data.Points;
+                    inventory = data.Inventory;
+                    equippedCount = inventory.Count(i => i.IsEquipped);
+                    
+                    var equippedVisuals = inventory.Where(i => i.IsEquipped).Select(i => i.VisualValue).ToArray();
+                    debugInfo = $"Выпущено существ: {equippedVisuals.Length} [{string.Join(", ", equippedVisuals)}]";
+                    
+                    if (equippedVisuals.Length > 0)
+                    {
+                        // Оборачиваем в анонимный объект для надежности
+                        await JS.InvokeVoidAsync("renderSpecimens", new { Visuals = equippedVisuals });
+                    }
+                }
+            }
+        }
+        catch (Exception ex) { debugInfo = $"Load data error: {ex.Message}"; }
+    }
+
+    private async Task OpenChest(int itemId)
+    {
+        message = null;
+        try
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, $"api/shop/open-chest/{itemId}");
+            req.Headers.Add("X-User-Id", Session.UserId.ToString());
+            var res = await Http.SendAsync(req);
+            
+            if (res.IsSuccessStatusCode)
+            {
+                var data = await res.Content.ReadFromJsonAsync<OpenChestResult>();
+                message = data?.Message;
+                isError = false;
+                await LoadShopDataAsync();
+            }
+            else
+            {
+                var err = await res.Content.ReadAsStringAsync();
+                message = $"Ошибка: {err}";
+                isError = true;
+            }
+        }
+        catch (Exception ex) { message = $"Критическая ошибка: {ex.Message}"; isError = true; }
+    }
+
+    private async Task SellItem(int id)
+    {
+        message = null;
+        try
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, $"api/shop/sell/{id}");
+            req.Headers.Add("X-User-Id", Session.UserId.ToString());
+            var res = await Http.SendAsync(req);
+            if (res.IsSuccessStatusCode)
+            {
+                var data = await res.Content.ReadFromJsonAsync<SellResult>();
+                message = data?.Message;
+                isError = false;
+                await LoadShopDataAsync();
+            }
+            else
+            {
+                var err = await res.Content.ReadAsStringAsync();
+                message = $"Ошибка: {err}";
+                isError = true;
+            }
+        }
+        catch (Exception ex) { message = $"Ошибка: {ex.Message}"; isError = true; }
+    }
+
+    private async Task EquipItem(int id)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Patch, $"api/shop/equip/{id}");
+        req.Headers.Add("X-User-Id", Session.UserId.ToString());
+        await Http.SendAsync(req);
+        await LoadShopDataAsync();
+    }
+
+    private async Task UnequipItem(int id)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Patch, $"api/shop/unequip/{id}");
+        req.Headers.Add("X-User-Id", Session.UserId.ToString());
+        await Http.SendAsync(req);
+        await LoadShopDataAsync();
+    }
+
+    private string GetRarityClass(string rarity) => rarity switch
+    {
+        "Common" => "bg-secondary",
+        "Rare" => "bg-primary",
+        "Exotic" => "bg-warning text-dark",
+        "Anomalous" => "bg-danger",
+        _ => "bg-light text-dark"
+    };
+
     private async Task Restart() => await JS.InvokeVoidAsync("restartAquarium");
     private async Task ToggleAuto() => await JS.InvokeVoidAsync("toggleAutoMode");
-    private async Task SpawnNeuron() => await JS.InvokeVoidAsync("spawnRandomNeuron");
+
+    public void Dispose()
+    {
+        _marketTimer?.Dispose();
+        objRef?.Dispose();
+    }
 }
