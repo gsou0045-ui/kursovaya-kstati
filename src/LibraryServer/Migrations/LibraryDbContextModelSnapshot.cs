@@ -204,6 +204,44 @@ namespace LibraryServer.Migrations
                     b.ToTable("HoldQueue");
                 });
 
+            modelBuilder.Entity("LibraryServer.Models.ShopItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Price")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Rarity")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("VisualValue")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ShopItems");
+                });
+
             modelBuilder.Entity("LibraryServer.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -222,6 +260,9 @@ namespace LibraryServer.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Role")
                         .IsRequired()
@@ -244,6 +285,33 @@ namespace LibraryServer.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("LibraryServer.Models.UserInventory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AcquiredAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsEquipped")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ShopItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShopItemId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserInventories");
                 });
 
             modelBuilder.Entity("LibraryServer.Models.BookCopy", b =>
@@ -313,6 +381,25 @@ namespace LibraryServer.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("LibraryServer.Models.UserInventory", b =>
+                {
+                    b.HasOne("LibraryServer.Models.ShopItem", "Item")
+                        .WithMany()
+                        .HasForeignKey("ShopItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LibraryServer.Models.User", "User")
+                        .WithMany("Inventory")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("LibraryServer.Models.Book", b =>
                 {
                     b.Navigation("Copies");
@@ -332,6 +419,8 @@ namespace LibraryServer.Migrations
                     b.Navigation("History");
 
                     b.Navigation("Holds");
+
+                    b.Navigation("Inventory");
                 });
 #pragma warning restore 612, 618
         }

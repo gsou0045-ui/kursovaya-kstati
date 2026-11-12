@@ -10,6 +10,9 @@ public class LibraryDbContext : DbContext
     public DbSet<Borrow> Borrows => Set<Borrow>();
     public DbSet<HoldQueue> HoldQueue => Set<HoldQueue>();
     public DbSet<History> History => Set<History>();
+    public DbSet<ShopItem> ShopItems => Set<ShopItem>(); 
+    public DbSet<UserInventory> UserInventories => Set<UserInventory>();
+
     protected override void OnModelCreating(ModelBuilder mb)
     {
         mb.Entity<User>(e =>
@@ -23,7 +26,7 @@ public class LibraryDbContext : DbContext
         });
         mb.Entity<Book>(e =>
         {
-            e.HasQueryFilter(b => !b.IsDeleted); // <-- ДОБАВИТЬ ЭТО
+            e.HasQueryFilter(b => !b.IsDeleted);
             e.HasIndex(b => b.ISBN).IsUnique();
             e.Property(b => b.Title).HasMaxLength(300).IsRequired();
             e.Property(b => b.Author).HasMaxLength(200).IsRequired();
@@ -34,14 +37,8 @@ public class LibraryDbContext : DbContext
             e.HasIndex(c => c.InventoryNumber).IsUnique();
             e.Property(c => c.InventoryNumber).HasMaxLength(50).IsRequired();
             e.Property(c => c.Status).HasConversion<string>().HasMaxLength(20);
-            e.HasOne(c => c.Book)
-                .WithMany(b => b.Copies)
-                .HasForeignKey(c => c.BookId)
-                .OnDelete(DeleteBehavior.Cascade);
-            e.HasOne(c => c.ReservedForUser)
-                .WithMany()
-                .HasForeignKey(c => c.ReservedForUserId)
-                .OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(c => c.Book).WithMany(b => b.Copies).HasForeignKey(c => c.BookId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(c => c.ReservedForUser).WithMany().HasForeignKey(c => c.ReservedForUserId).OnDelete(DeleteBehavior.SetNull);
         });
         mb.Entity<Borrow>(e =>
         {
@@ -58,8 +55,12 @@ public class LibraryDbContext : DbContext
         {
             e.Property(h => h.ActionType).HasConversion<string>().HasMaxLength(50);
             e.Property(h => h.Details).HasMaxLength(500);
-
             e.HasOne(h => h.User).WithMany(u => u.History).HasForeignKey(h => h.UserId);
+        });
+        mb.Entity<UserInventory>(e =>
+        {
+            e.HasOne(ui => ui.User).WithMany(u => u.Inventory).HasForeignKey(ui => ui.UserId);
+            e.HasOne(ui => ui.Item).WithMany().HasForeignKey(ui => ui.ShopItemId);
         });
     }
 }

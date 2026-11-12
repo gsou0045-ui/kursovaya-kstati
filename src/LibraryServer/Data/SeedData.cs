@@ -14,12 +14,15 @@ public static class SeedData
         var (readerHash, readerSalt) = PasswordHasher.Hash("reader");
 
         var admin = new User { Username = "admin", PasswordHash = adminHash, Salt = adminSalt, FullName = "Админ", Role = UserRole.Admin };
-        var reader1 = new User { Username = "reader1", PasswordHash = readerHash, Salt = readerSalt, FullName = "Кто-то-там Кто-то-там Кто-то-тамович", Role = UserRole.Reader };
+        var reader1 = new User { Username = "reader1", PasswordHash = readerHash, Salt = readerSalt, FullName = "Кто То Там", Role = UserRole.Reader };
         var reader2 = new User { Username = "reader2", PasswordHash = readerHash, Salt = readerSalt, FullName = "Фамилия Имя Отчество", Role = UserRole.Reader };
-        var reader3 = new User { Username = "reader3", PasswordHash = readerHash, Salt = readerSalt, FullName = "Сидоров Алексей", Role = UserRole.Reader };
-        var reader4 = new User { Username = "reader4", PasswordHash = readerHash, Salt = readerSalt, FullName = "Козлова Елена", Role = UserRole.Reader };
+        var reader3 = new User { Username = "reader3", PasswordHash = readerHash, Salt = readerSalt, FullName = "Некоторый Алексей О-вич", Role = UserRole.Reader };
+        var reader4 = new User { Username = "reader4", PasswordHash = readerHash, Salt = readerSalt, FullName = "Подозрительная Елена Т-вна", Role = UserRole.Reader };
+        var reader5 = new User { Username = "reader5", PasswordHash = readerHash, Salt = readerSalt, FullName = "Безфамильный Дмитрий Е-вич", Role = UserRole.Reader };
+        var reader6 = new User { Username = "reader6", PasswordHash = readerHash, Salt = readerSalt, FullName = "Вот-Она Ольга Ц-вна", Role = UserRole.Reader };
+        var reader7 = new User { Username = "reader7", PasswordHash = readerHash, Salt = readerSalt, FullName = "Не-такси Максим З-вич", Role = UserRole.Reader };
         
-        db.Users.AddRange(admin, reader1, reader2, reader3, reader4);
+        db.Users.AddRange(admin, reader1, reader2, reader3, reader4, reader5, reader6, reader7);
         await db.SaveChangesAsync();
 
         var book1 = new Book
@@ -91,32 +94,37 @@ public static class SeedData
         db.Books.AddRange(book1, book2, book3, book4, book5);
         await db.SaveChangesAsync();
 
-        var copies = new List<BookCopy>
+        var copies = new List<BookCopy>();
+        int invCounter = 1;
+        var allBooks = new[] { book1, book2, book3, book4, book5 };
+        
+        foreach (var book in allBooks)
         {
-            new BookCopy {BookId = book1.Id, InventoryNumber = "INV-001", Status = CopyStatus.Available},
-            new BookCopy {BookId = book1.Id, InventoryNumber = "INV-002", Status = CopyStatus.Available},
-            new BookCopy {BookId = book2.Id, InventoryNumber = "INV-003", Status = CopyStatus.Available},
-            new BookCopy {BookId = book3.Id, InventoryNumber = "INV-004", Status = CopyStatus.Available},
-            new BookCopy {BookId = book3.Id, InventoryNumber = "INV-005", Status = CopyStatus.Available},
-            new BookCopy {BookId = book3.Id, InventoryNumber = "INV-006", Status = CopyStatus.Available}
-        };
+            int copiesCount = new Random().Next(10, 15);
+            for (int i = 0; i < copiesCount; i++)
+            {
+                copies.Add(new BookCopy { BookId = book.Id, InventoryNumber = $"INV-{invCounter++:D3}", Status = CopyStatus.Available });
+            }
+        }
         
         db.BookCopies.AddRange(copies);
         await db.SaveChangesAsync();
 
         var random = new Random();
-        var readersList = new[] { reader1, reader2, reader3, reader4 };
+        var readersList = new[] { reader1, reader2, reader3, reader4, reader5, reader6, reader7 };
         var borrows = new List<Borrow>();
+
+        int[] dailyBorrowCounts = { 5, 22, 4, 18, 8, 25, 12 };
 
         for (int dayOffset = 6; dayOffset >= 0; dayOffset--)
         {
-            int borrowsToday = random.Next(1, 5); 
+            int borrowsToday = dailyBorrowCounts[6 - dayOffset];
             
             for (int i = 0; i < borrowsToday; i++)
             {
                 var copy = copies[random.Next(copies.Count)];
                 var reader = readersList[random.Next(readersList.Length)];
-                var borrowDate = DateTime.UtcNow.AddDays(-dayOffset).AddHours(-random.Next(1, 10));
+                var borrowDate = DateTime.UtcNow.AddDays(-dayOffset).AddHours(-random.Next(1, 12));
 
                 bool isReturned = random.Next(100) < 60; 
                 
@@ -126,44 +134,89 @@ public static class SeedData
                     UserId = reader.Id,
                     BorrowedAt = borrowDate,
                     DueDate = borrowDate.AddDays(14),
-                    ReturnedAt = isReturned ? borrowDate.AddDays(random.Next(1, 3)) : null
+                    ReturnedAt = isReturned ? borrowDate.AddHours(random.Next(2, 48)) : null
                 };
 
                 borrows.Add(borrow);
 
-                if (!isReturned)
-                {
-                    copy.Status = CopyStatus.Borrowed;
-                }
+                if (!isReturned) copy.Status = CopyStatus.Borrowed;
             }
         }
-        
+
+        for (int i = 0; i < 4; i++)
+        {
+            var copy = copies[random.Next(copies.Count)];
+            if (copy.Status != CopyStatus.Available) continue;
+
+            var reader = readersList[random.Next(readersList.Length)];
+            var borrowDate = DateTime.UtcNow.AddDays(-random.Next(20, 30));
+            
+            var overdueBorrow = new Borrow
+            {
+                CopyId = copy.Id,
+                UserId = reader.Id,
+                BorrowedAt = borrowDate,
+                DueDate = borrowDate.AddDays(14),
+                ReturnedAt = null
+            };
+            borrows.Add(overdueBorrow);
+            copy.Status = CopyStatus.Borrowed;
+        }
+
         db.Borrows.AddRange(borrows);
         await db.SaveChangesAsync();
 
-        var popularBook = book2;
-        var popularCopies = copies.Where(c => c.BookId == popularBook.Id).ToList();
-        
-        foreach (var c in popularCopies)
+        var popularBooks = new[] { book2, book3 }; 
+
+        foreach (var popBook in popularBooks)
         {
-            c.Status = CopyStatus.Borrowed;
+            var popCopies = copies.Where(c => c.BookId == popBook.Id).ToList();
+            foreach (var c in popCopies) c.Status = CopyStatus.Borrowed;
+
+            int queueLength = random.Next(3, 5);
+            var shuffledReaders = readersList.OrderBy(x => random.Next()).Take(queueLength).ToList();
+
+            for (int i = 0; i < shuffledReaders.Count; i++)
+            {
+                db.HoldQueue.Add(new HoldQueue
+                {
+                    BookId = popBook.Id,
+                    UserId = shuffledReaders[i].Id,
+                    OrderNumber = i + 1,
+                    CreatedAt = DateTime.UtcNow.AddHours(-random.Next(1, 48))
+                });
+            }
         }
 
-        db.HoldQueue.Add(new HoldQueue
-        {
-            BookId = popularBook.Id,
-            UserId = reader1.Id,
-            OrderNumber = 1,
-            CreatedAt = DateTime.UtcNow.AddHours(-2)
-        });
-        db.HoldQueue.Add(new HoldQueue
-        {
-            BookId = popularBook.Id,
-            UserId = reader2.Id,
-            OrderNumber = 2,
-            CreatedAt = DateTime.UtcNow.AddHours(-1)
-        });
+        await db.SaveChangesAsync();
 
+
+        var shopItems = new List<ShopItem>
+        {
+
+            new ShopItem { Name = "Data Packet", Description = "Обычный пакет данных. Содержит базовых и редких сущностей.", Price = 100, Type = "LootBox", Rarity = "Common" },
+            new ShopItem { Name = "ICS Packet", Description = "Пакет покруче для АСУ ТП. Шанс выпадения экзотических сущностей.", Price = 300, Type = "LootBox", Rarity = "Rare" },
+            new ShopItem { Name = "Root Access", Description = "Рут-доступ. Кажется, содержит аномалии.", Price = 1000, Type = "LootBox", Rarity = "Exotic" },
+
+            new ShopItem { Name = "Stack-Overflow Snail", Description = "Иногда падает с ошибкой.", Price = 50, Type = "Specimen", Rarity = "Common", Category = "Bottom-dweller", VisualValue = "snail" },
+            new ShopItem { Name = "Introverted Node", Description = "Предпочитает одиночные вычисления.", Price = 40, Type = "Specimen", Rarity = "Common", Category = "Flora", VisualValue = "moss" },
+            new ShopItem { Name = "Sync Minnow", Description = "Плывёт строго по TCP.", Price = 60, Type = "Specimen", Rarity = "Common", Category = "Pelagic", VisualValue = "minnow" },
+
+
+            new ShopItem { Name = "Recursive Jellyfish", Description = "Зацикливается сама на себя.", Price = 120, Type = "Specimen", Rarity = "Rare", Category = "Pelagic", VisualValue = "jelly" },
+            new ShopItem { Name = "Architect Daemon", Description = "Строит фракталы.", Price = 140, Type = "Specimen", Rarity = "Rare", Category = "Bottom-dweller", VisualValue = "shrimp" },
+            new ShopItem { Name = "Packet Sniffer", Description = "Ловит потерянные пакеты. (Не MITM)", Price = 130, Type = "Specimen", Rarity = "Rare", Category = "Flora", VisualValue = "cucumber" },
+
+
+            new ShopItem { Name = "Floating Point Manta", Description = "Точность теряется при движении.", Price = 300, Type = "Specimen", Rarity = "Exotic", Category = "Pelagic", VisualValue = "manta" },
+            new ShopItem { Name = "Clockwork Kernel", Description = "Не устраивать kernel panic.", Price = 350, Type = "Specimen", Rarity = "Exotic", Category = "Anomaly", VisualValue = "nautilus" },
+            new ShopItem { Name = "Telepathic API", Description = "Передает данные без запроса. Точнее мемы.", Price = 320, Type = "Specimen", Rarity = "Exotic", Category = "Bottom-dweller", VisualValue = "axolotl" },
+
+            new ShopItem { Name = "Schrödinger’s Byte", Description = "Существует в двух состояниях одновременно (0 и 1).", Price = 800, Type = "Specimen", Rarity = "Anomalous", Category = "Anomaly", VisualValue = "octopus" },
+            new ShopItem { Name = "Zero-Day Leviathan", Description = "Появился ещё задолго до официального релиза.", Price = 900, Type = "Specimen", Rarity = "Anomalous", Category = "Anomaly", VisualValue = "leviathan" }
+        };
+
+        db.ShopItems.AddRange(shopItems);
         await db.SaveChangesAsync();
     }
 }
