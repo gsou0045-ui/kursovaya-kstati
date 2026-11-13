@@ -4,6 +4,7 @@
 @inject HttpClient Http
 @inject UserSession Session
 @inject NavigationManager Nav
+
 <h3>Вход в систему</h3>
 @if (!string.IsNullOrEmpty(error))
 {
@@ -19,10 +20,12 @@
 </div>
 <button @onclick="LoginAsync" class="btn btn-primary">Войти</button>
 <a href="register" class="btn btn-link">Нет аккаунта? Зарегистрироваться</a>
+
 @code {
     private string username = "";
     private string password = "";
     private string error = "";
+
     private async Task LoginAsync()
     {
         error = "";
@@ -34,7 +37,8 @@
                 var data = await resp.Content.ReadFromJsonAsync<LoginResponse>();
                 if (data != null)
                 {
-                    Session.Login(data.UserId, data.Username, data.Role);
+                    // ИСПРАВЛЕНО: Передаем токен в сессию
+                    Session.Login(data.UserId, data.Username, data.Role, data.Token);
                     Nav.NavigateTo("books");
                 }
             }
@@ -48,10 +52,12 @@
             error = $"Ошибка: {ex.Message}";
         }   
     }
+
     public class LoginResponse
     {
         public int UserId { get; set; }
         public string Username { get; set; } = "";
         public string Role { get; set; } = "";
+        public string Token { get; set; } = "";
     }
 }

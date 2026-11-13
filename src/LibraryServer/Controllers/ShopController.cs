@@ -49,11 +49,11 @@ public class ShopController : ControllerBase
         user.Points -= chest.Price;
 
         string targetRarity = "Common";
-        int roll = new Random().Next(100);
+        int roll = Random.Shared.Next(100);
 
-        if (chest.Name == "Data Packet") targetRarity = roll < 80 ? "Common" : "Rare";
-        else if (chest.Name == "Memory Cache") targetRarity = roll < 60 ? "Rare" : "Exotic";
-        else if (chest.Name == "Root Access") targetRarity = roll < 70 ? "Exotic" : "Anomalous";
+        if (chest.Rarity == "Common") targetRarity = roll < 80 ? "Common" : "Rare";
+        else if (chest.Rarity == "Rare") targetRarity = roll < 60 ? "Rare" : "Exotic";
+        else if (chest.Rarity == "Exotic") targetRarity = roll < 70 ? "Exotic" : "Anomalous";
 
         var possibleDrops = await _db.ShopItems
             .Where(i => i.Type == "Specimen" && i.Rarity == targetRarity)
@@ -61,7 +61,7 @@ public class ShopController : ControllerBase
 
         if (!possibleDrops.Any()) return StatusCode(500, new { error = "Нет существ такой редкости" });
 
-        var drop = possibleDrops[new Random().Next(possibleDrops.Count)];
+        var drop = possibleDrops[Random.Shared.Next(possibleDrops.Count)];
 
         var inventoryItem = new UserInventory { UserId = userId, ShopItemId = drop.Id, IsEquipped = false, AcquiredAt = DateTime.UtcNow };
         _db.UserInventories.Add(inventoryItem);
@@ -93,7 +93,10 @@ public class ShopController : ControllerBase
     {
         int userId = CurrentUser.GetId(HttpContext);
         var item = await _db.UserInventories.Include(ui => ui.Item).FirstOrDefaultAsync(ui => ui.Id == inventoryId && ui.UserId == userId);
-        if (item == null || item.Item.Type != "Specimen" || item.IsEquipped) return BadRequest(new { error = "Ошибка экипировки" });
+        
+        if (item == null) return NotFound(new { error = "Предмет не найден" });
+        if (item.Item.Type != "Specimen") return BadRequest(new { error = "Это не существо" });
+        if (item.IsEquipped) return BadRequest(new { error = "Существо уже выпущено" });
 
         var equippedCount = await _db.UserInventories.CountAsync(ui => ui.UserId == userId && ui.IsEquipped);
         if (equippedCount >= 5) return BadRequest(new { error = "Максимум 5 существ" });
@@ -108,10 +111,23 @@ public class ShopController : ControllerBase
     {
         int userId = CurrentUser.GetId(HttpContext);
         var item = await _db.UserInventories.FirstOrDefaultAsync(ui => ui.Id == inventoryId && ui.UserId == userId);
-        if (item == null) return NotFound();
+        
+        if (item == null) return NotFound(new { error = "Предмет не найден" });
+        if (!item.IsEquipped) return BadRequest(new { error = "Существо и так не в аквариуме" });
+
         item.IsEquipped = false;
         await _db.SaveChangesAsync();
         return Ok(new { message = "Существо убрано" });
+    }
+
+    [HttpPost("unequip-all")]
+    public async Task<IActionResult> UnequipAll()
+    {
+        int userId = CurrentUser.GetId(HttpContext);
+        var items = await _db.UserInventories.Where(ui => ui.UserId == userId && ui.IsEquipped).ToListAsync();
+        foreach (var item in items) item.IsEquipped = false;
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "Аквариум очищен, все существа в инвентаре." });
     }
 
     [HttpPost("click-pulse")]
@@ -135,14 +151,16 @@ public class ShopController : ControllerBase
         var user = await _db.Users.FindAsync(userId);
         if (user == null) return Unauthorized();
 
-        int pointsToAdd = req.Rarity switch
+        int pointsToAdd = 0;
+        if (req.NodeType == "blue")
         {
-            "Common" => 5,
-            "Rare" => 8,
-            "Exotic" => 15,
-            "Anomalous" => 30,
-            _ => 5
-        };
+            if (req.Rarity == "Common") pointsToAdd = 5;
+            else if (req.Rarity == "Exotic") pointsToAdd = 15;
+        }
+        else if (req.NodeType == "red")
+        {
+            if (req.Rarity == "Anomalous") pointsToAdd = 30;
+        }
 
         user.Points += pointsToAdd;
         await _db.SaveChangesAsync();
@@ -199,4 +217,5 @@ public class ShopController : ControllerBase
 public class NeuronPopRequest
 {
     public string Rarity { get; set; } = "Common";
+    public string NodeType { get; set; } = "blue"; 
 }

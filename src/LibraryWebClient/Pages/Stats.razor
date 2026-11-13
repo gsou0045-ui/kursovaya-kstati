@@ -122,7 +122,7 @@ else
         if (Session.Role != "Admin") return;
 
         var request = new HttpRequestMessage(HttpMethod.Get, "api/stats");
-        request.Headers.Add("X-User-Id", Session.UserId.ToString());
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Session.Token);
 
         var response = await Http.SendAsync(request);
         if (response.IsSuccessStatusCode)

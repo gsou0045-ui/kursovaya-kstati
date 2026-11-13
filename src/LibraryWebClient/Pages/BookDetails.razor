@@ -325,7 +325,8 @@ else
             if (Session.Role == "Admin")
             {
                 var request = new HttpRequestMessage(HttpMethod.Get, $"api/holds/book/{Id}");
-                request.Headers.Add("X-User-Id", Session.UserId.ToString());
+                // ИСПРАВЛЕНО: Заменен X-User-Id на Bearer Token
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Session.Token);
                 var response = await Http.SendAsync(request);
                 
                 if (response.IsSuccessStatusCode)
@@ -361,7 +362,8 @@ else
         try
         {
             var request = new HttpRequestMessage(HttpMethod.Put, $"api/books/{Id}");
-            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+            // ИСПРАВЛЕНО: Заменен X-User-Id на Bearer Token
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Session.Token);
             request.Content = JsonContent.Create(new { 
                 title = editTitle, 
                 author = editAuthor, 
@@ -419,7 +421,8 @@ else
     {
         message = null;
         var request = new HttpRequestMessage(HttpMethod.Delete, $"api/books/{Id}");
-        request.Headers.Add("X-User-Id", Session.UserId.ToString());
+        // ИСПРАВЛЕНО: Заменен X-User-Id на Bearer Token
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Session.Token);
         
         var response = await Http.SendAsync(request);
         if (response.IsSuccessStatusCode)
@@ -442,7 +445,8 @@ else
     {
         message = null;
         var request = new HttpRequestMessage(HttpMethod.Delete, $"api/copies/{copyId}");
-        request.Headers.Add("X-User-Id", Session.UserId.ToString());
+        // ИСПРАВЛЕНО: Заменен X-User-Id на Bearer Token
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Session.Token);
         
         var response = await Http.SendAsync(request);
         if (response.IsSuccessStatusCode)
@@ -465,7 +469,8 @@ else
         try
         {
             var request = new HttpRequestMessage(HttpMethod.Post, $"api/copies?bookId={Id}");
-            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+            // ИСПРАВЛЕНО: Заменен X-User-Id на Bearer Token
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Session.Token);
             request.Content = JsonContent.Create(new { inventoryNumber = newInventoryNumber });
 
             var response = await Http.SendAsync(request);
@@ -487,7 +492,8 @@ else
         try
         {
             var request = new HttpRequestMessage(HttpMethod.Patch, $"api/copies/{copyId}/cancel-reserve");
-            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+            // ИСПРАВЛЕНО: Заменен X-User-Id на Bearer Token
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Session.Token);
 
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
@@ -516,6 +522,8 @@ else
         try
         {
             var request = new HttpRequestMessage(HttpMethod.Post, $"api/books/{Id}/rate");
+            // ИСПРАВЛЕНО: Заменен X-User-Id на Bearer Token
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Session.Token);
             request.Content = JsonContent.Create(new { rating });
 
             var response = await Http.SendAsync(request);

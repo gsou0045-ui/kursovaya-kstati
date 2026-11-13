@@ -3,7 +3,9 @@
 @using System.Net.Http.Json
 @inject HttpClient Http
 @inject UserSession Session
+
 <h3 class="mb-4 fw-bold">Добавить новую книгу</h3>
+
 @if (!string.IsNullOrEmpty(message))
 {
     <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" style="max-width: 500px;">
@@ -11,6 +13,7 @@
         <button type="button" class="btn-close" @onclick="() => message = null"></button>
     </div>
 }
+
 <div style="max-width: 500px;">
     <div class="mb-3">
         <label class="fw-bold">Название *</label>
@@ -46,6 +49,7 @@
     </div>
     <button class="btn btn-primary fw-bold" @onclick="AddBookAsync">Сохранить книгу</button>
 </div>
+
 @code {
     private string title = "";
     private string author = "";
@@ -57,6 +61,7 @@
     private string? externalLink;
     private string? message;
     private bool isError;
+
     private async Task AddBookAsync()
     {
         message = null;
@@ -69,11 +74,13 @@
         try
         {
             var request = new HttpRequestMessage(HttpMethod.Post, "api/books");
-            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+            // ИСПРАВЛЕНО: Заменен X-User-Id на Bearer Token
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Session.Token);
             request.Content = JsonContent.Create(new { 
                 title, author, isbn, year, description, 
                 coverImageUrl, internationalTitle, externalLink 
             });
+
             var response = await Http.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {

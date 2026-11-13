@@ -223,7 +223,8 @@ else
             }
 
             var request = new HttpRequestMessage(HttpMethod.Post, "api/borrows");
-            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+            // ИСПРАВЛЕНО: Заменен X-User-Id на Bearer Token
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Session.Token);
             request.Content = JsonContent.Create(new { copyId = freeCopy.Id });
 
             var response = await Http.SendAsync(request);
@@ -258,7 +259,8 @@ else
         try
         {
             var request = new HttpRequestMessage(HttpMethod.Post, "api/holds");
-            request.Headers.Add("X-User-Id", Session.UserId.ToString());
+            // ИСПРАВЛЕНО: Заменен X-User-Id на Bearer Token
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Session.Token);
             request.Content = JsonContent.Create(new { bookId });
 
             var response = await Http.SendAsync(request);

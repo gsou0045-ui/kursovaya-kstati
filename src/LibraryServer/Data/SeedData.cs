@@ -193,27 +193,29 @@ public static class SeedData
 
         var shopItems = new List<ShopItem>
         {
+  
+            new ShopItem { Name = "Пакет данных", Description = "Обычный пакет. Содержит базовых и редких сущностей.", Price = 100, Type = "LootBox", Rarity = "Common" },
+            new ShopItem { Name = "Пакет АСУ ТП", Description = "Промышленный пакет. Шанс выпадения экзотических сущностей.", Price = 300, Type = "LootBox", Rarity = "Rare" },
+            new ShopItem { Name = "Рут-доступ", Description = "Доступ к корню системы. Содержит аномалии.", Price = 1000, Type = "LootBox", Rarity = "Exotic" },
 
-            new ShopItem { Name = "Data Packet", Description = "Обычный пакет данных. Содержит базовых и редких сущностей.", Price = 100, Type = "LootBox", Rarity = "Common" },
-            new ShopItem { Name = "ICS Packet", Description = "Пакет покруче для АСУ ТП. Шанс выпадения экзотических сущностей.", Price = 300, Type = "LootBox", Rarity = "Rare" },
-            new ShopItem { Name = "Root Access", Description = "Рут-доступ. Кажется, содержит аномалии.", Price = 1000, Type = "LootBox", Rarity = "Exotic" },
-
-            new ShopItem { Name = "Stack-Overflow Snail", Description = "Иногда падает с ошибкой.", Price = 50, Type = "Specimen", Rarity = "Common", Category = "Bottom-dweller", VisualValue = "snail" },
-            new ShopItem { Name = "Introverted Node", Description = "Предпочитает одиночные вычисления.", Price = 40, Type = "Specimen", Rarity = "Common", Category = "Flora", VisualValue = "moss" },
-            new ShopItem { Name = "Sync Minnow", Description = "Плывёт строго по TCP.", Price = 60, Type = "Specimen", Rarity = "Common", Category = "Pelagic", VisualValue = "minnow" },
-
-
-            new ShopItem { Name = "Recursive Jellyfish", Description = "Зацикливается сама на себя.", Price = 120, Type = "Specimen", Rarity = "Rare", Category = "Pelagic", VisualValue = "jelly" },
-            new ShopItem { Name = "Architect Daemon", Description = "Строит фракталы.", Price = 140, Type = "Specimen", Rarity = "Rare", Category = "Bottom-dweller", VisualValue = "shrimp" },
-            new ShopItem { Name = "Packet Sniffer", Description = "Ловит потерянные пакеты. (Не MITM)", Price = 130, Type = "Specimen", Rarity = "Rare", Category = "Flora", VisualValue = "cucumber" },
+  
+            new ShopItem { Name = "Улитка переполнения стека", Description = "Сборщик. Медленно ползет к синим нейронам. Дает +5 очков. Уязвима для красных ошибок.", Price = 50, Type = "Specimen", Rarity = "Common", Category = "Bottom-dweller", VisualValue = "snail" },
+            new ShopItem { Name = "Узел-интроверт", Description = "Сборщик. Любит одиночество. Собирает данные. Дает +5 очков. Уязвим для красных ошибок.", Price = 40, Type = "Specimen", Rarity = "Common", Category = "Flora", VisualValue = "moss" },
+            new ShopItem { Name = "Синхро-минноу", Description = "Сборщик. Плывет строго по TCP. Собирает данные. Дает +5 очков. Уязвим для красных ошибок.", Price = 60, Type = "Specimen", Rarity = "Common", Category = "Pelagic", VisualValue = "minnow" },
 
 
-            new ShopItem { Name = "Floating Point Manta", Description = "Точность теряется при движении.", Price = 300, Type = "Specimen", Rarity = "Exotic", Category = "Pelagic", VisualValue = "manta" },
-            new ShopItem { Name = "Clockwork Kernel", Description = "Не устраивать kernel panic.", Price = 350, Type = "Specimen", Rarity = "Exotic", Category = "Anomaly", VisualValue = "nautilus" },
-            new ShopItem { Name = "Telepathic API", Description = "Передает данные без запроса. Точнее мемы.", Price = 320, Type = "Specimen", Rarity = "Exotic", Category = "Bottom-dweller", VisualValue = "axolotl" },
+            new ShopItem { Name = "Рекурсивная медуза", Description = "Инженер. Ускоряет сборщиков в радиусе действия в 2 раза. Не собирает сама.", Price = 120, Type = "Specimen", Rarity = "Rare", Category = "Pelagic", VisualValue = "jelly" },
+            new ShopItem { Name = "Демон-архитектор", Description = "Инженер. Строит ауру ускорения. Баффает сборщиков рядом.", Price = 140, Type = "Specimen", Rarity = "Rare", Category = "Bottom-dweller", VisualValue = "shrimp" },
+            new ShopItem { Name = "Сниффер пакетов", Description = "Инженер. Пассивно ускоряет движение обычных существ.", Price = 130, Type = "Specimen", Rarity = "Rare", Category = "Flora", VisualValue = "cucumber" },
 
-            new ShopItem { Name = "Schrödinger’s Byte", Description = "Существует в двух состояниях одновременно (0 и 1).", Price = 800, Type = "Specimen", Rarity = "Anomalous", Category = "Anomaly", VisualValue = "octopus" },
-            new ShopItem { Name = "Zero-Day Leviathan", Description = "Появился ещё задолго до официального релиза.", Price = 900, Type = "Specimen", Rarity = "Anomalous", Category = "Anomaly", VisualValue = "leviathan" }
+
+            new ShopItem { Name = "Скат с плавающей запятой", Description = "Охотник. Очень быстрый. Ловит синие нейроны. Дает +15 очков.", Price = 300, Type = "Specimen", Rarity = "Exotic", Category = "Pelagic", VisualValue = "manta" },
+            new ShopItem { Name = "Часовое ядро", Description = "Охотник. Очень быстрый. Избегает красных ошибок. Дает +15 очков.", Price = 350, Type = "Specimen", Rarity = "Exotic", Category = "Anomaly", VisualValue = "nautilus" },
+            new ShopItem { Name = "Телепатический API", Description = "Охотник. Активно ищет данные. Передает их без запроса. Дает +15 очков.", Price = 320, Type = "Specimen", Rarity = "Exotic", Category = "Bottom-dweller", VisualValue = "axolotl" },
+
+
+            new ShopItem { Name = "Байт Шрёдингера", Description = "Пожиратель. Иммунитет аквариума. Ест только красные ошибки. Дает +30 очков.", Price = 800, Type = "Specimen", Rarity = "Anomalous", Category = "Anomaly", VisualValue = "octopus" },
+            new ShopItem { Name = "Левиафан нулевого дня", Description = "Пожиратель. Апекс-хищник. Очищает аквариум от сбоев. Дает +30 очков.", Price = 900, Type = "Specimen", Rarity = "Anomalous", Category = "Anomaly", VisualValue = "leviathan" }
         };
 
         db.ShopItems.AddRange(shopItems);
