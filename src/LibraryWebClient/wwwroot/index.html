@@ -149,24 +149,11 @@
         let activeSpecimens = [];
 
         window.renderSpecimens = function(data) {
-            console.log("JS: renderSpecimens получены данные:", data);
             if (!data) return;
-            
-            // Жесткая защита от не-массивов
-            let visuals = data.Visuals || data.visuals;
-            if (visuals && !Array.isArray(visuals)) {
-                if (typeof visuals === 'string') {
-                    visuals = [visuals];
-                } else if (typeof visuals === 'object') {
-                    visuals = Object.values(visuals).filter(v => typeof v === 'string');
-                } else {
-                    visuals = [];
-                }
-            }
-            if (!visuals) visuals = [];
+            let visuals = data.Visuals || data.visuals || data;
+            if (!Array.isArray(visuals)) visuals = [];
 
             if (!canvas) {
-                console.warn("JS: Canvas ещё не готов, повторяем через 300мс");
                 setTimeout(() => window.renderSpecimens(data), 300);
                 return;
             }
@@ -185,7 +172,6 @@
                     animTime: Math.random() * 100
                 };
             });
-            console.log("JS: Создано существ:", activeSpecimens.length);
         };
 
         function updateNeuronColors() {
@@ -200,11 +186,7 @@
             dotNetHelper = helper;
             canvas = document.getElementById('aquariumCanvas');
             if (!canvas) return;
-            
-            // Принудительно поднимаем Canvas над фоном
-            canvas.style.position = 'relative';
-            canvas.style.zIndex = '10';
-            
+            canvas.style.position = 'relative'; canvas.style.zIndex = '10';
             ctx = canvas.getContext('2d');
             
             canvas.removeEventListener('mousedown', onMouseDown);
@@ -292,6 +274,7 @@
             }
         }
 
+        // --- НОВЫЕ КРУТЫЕ МОДЕЛЬКИ ---
         function drawSpecimen(s, isLight) {
             ctx.save();
             ctx.translate(s.x, s.y);
@@ -309,46 +292,55 @@
             let sSize = s.size || 12;
 
             switch(s.type) {
-                case 'snail':
-                    ctx.beginPath(); ctx.arc(0, 0, sSize*0.8, 0, Math.PI*2); ctx.fill(); 
-                    ctx.beginPath(); ctx.ellipse(-sSize, 0, sSize*1.2, sSize*0.5, 0, 0, Math.PI*2); ctx.fill(); 
+                case 'snail': // Цифровой ползун с антеннами
+                    ctx.beginPath(); ctx.arc(-sSize*0.5, 0, sSize*0.6, 0, Math.PI*2); ctx.fill(); // Тело
+                    ctx.beginPath(); ctx.arc(sSize*0.5, 0, sSize*0.8, Math.PI, 0); ctx.fill(); // Панцирь
+                    ctx.beginPath(); ctx.moveTo(sSize*0.5, -sSize*0.5); ctx.lineTo(sSize*1.2, -sSize*1.2); ctx.stroke(); // Антенна 1
+                    ctx.beginPath(); ctx.moveTo(sSize*0.5, sSize*0.5); ctx.lineTo(sSize*1.2, sSize*1.2); ctx.stroke(); // Антенна 2
                     break;
-                case 'manta':
+                case 'manta': // Ромб с машущими крыльями
                     ctx.beginPath();
-                    let flap = Math.sin(time * 2) * sSize * 0.8;
-                    ctx.moveTo(0, -sSize*1.5);
-                    ctx.quadraticCurveTo(sSize, -flap, 0, 0);
-                    ctx.quadraticCurveTo(sSize, flap, 0, sSize*1.5);
-                    ctx.quadraticCurveTo(-sSize, flap, 0, 0);
-                    ctx.quadraticCurveTo(-sSize, -flap, 0, -sSize*1.5);
-                    ctx.fill();
+                    let flap = Math.sin(time * 3) * sSize * 0.5;
+                    ctx.moveTo(sSize, 0); // Нос
+                    ctx.lineTo(0, -sSize*1.5 - flap); // Крыло 1
+                    ctx.lineTo(-sSize, 0); // Хвост
+                    ctx.lineTo(0, sSize*1.5 + flap); // Крыло 2
+                    ctx.closePath(); ctx.stroke();
+                    ctx.fillStyle = colorStr + '80'; ctx.fill();
                     break;
-                case 'jelly':
+                case 'jelly': // Пульсирующий ромб с лучами
                     ctx.beginPath();
-                    let pulse = 1 + Math.sin(time * 3) * 0.2;
-                    ctx.arc(0, 0, sSize * pulse, Math.PI, 0);
-                    ctx.fill();
-                    for(let i=0; i<5; i++) {
-                        let tx = -sSize + (i * sSize*0.5);
-                        ctx.beginPath();
-                        ctx.moveTo(tx, 0);
-                        ctx.quadraticCurveTo(tx + Math.sin(time+i)*5, sSize*1.5, tx, sSize*2);
-                        ctx.stroke();
+                    let pulse = 1 + Math.sin(time * 4) * 0.3;
+                    ctx.moveTo(0, -sSize * pulse);
+                    ctx.lineTo(sSize * pulse, 0);
+                    ctx.lineTo(0, sSize * pulse);
+                    ctx.lineTo(-sSize * pulse, 0);
+                    ctx.closePath(); ctx.fill();
+                    for(let i=0; i<4; i++) {
+                        let tx = (i - 1.5) * sSize * 0.6;
+                        ctx.beginPath(); ctx.moveTo(tx, sSize*0.5); ctx.lineTo(tx, sSize*1.5 + Math.sin(time*5+i)*3); ctx.stroke();
                     }
                     break;
-                case 'octopus':
-                    ctx.beginPath(); ctx.arc(0, 0, sSize, 0, Math.PI*2); ctx.fill();
-                    for(let i=0; i<8; i++) {
-                        let a = (i / 8) * Math.PI * 2;
-                        let w = Math.sin(time*2 + i) * 5;
-                        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(a)*sSize*2, Math.sin(a)*sSize*2 + w); ctx.stroke();
+                case 'octopus': // Квадрат с манипуляторами
+                    ctx.beginPath(); ctx.fillRect(-sSize, -sSize, sSize*2, sSize*2);
+                    for(let i=0; i<4; i++) {
+                        let a = (i / 4) * Math.PI * 2 + time;
+                        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(a)*sSize*2, Math.sin(a)*sSize*2); ctx.stroke();
                     }
                     break;
-                case 'minnow':
-                    ctx.beginPath(); ctx.ellipse(0, 0, sSize*1.5, sSize*0.6, 0, 0, Math.PI*2); ctx.fill();
-                    ctx.beginPath(); ctx.moveTo(-sSize*1.5, 0); ctx.lineTo(-sSize*2.5, -sSize); ctx.lineTo(-sSize*2.5, sSize); ctx.fill();
+                case 'minnow': // Треугольник с хвостом
+                    ctx.beginPath(); 
+                    ctx.moveTo(sSize, 0); 
+                    ctx.lineTo(-sSize, -sSize*0.8); 
+                    ctx.lineTo(-sSize, sSize*0.8); 
+                    ctx.closePath(); ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(-sSize, 0); ctx.lineTo(-sSize*2, 0); ctx.lineWidth = 3; ctx.stroke();
                     break;
-                default:
+                case 'shrimp': // Шестиугольник с клешнями
+                case 'cucumber':
+                case 'nautilus':
+                case 'axolotl':
+                default: // Дефолтная крутая цифровая сущность (гексагон)
                     ctx.beginPath();
                     for (let i = 0; i < 6; i++) {
                         let a = (i / 6) * Math.PI * 2;
@@ -357,9 +349,11 @@
                         if (i === 0) ctx.moveTo(px, py);
                         else ctx.lineTo(px, py);
                     }
-                    ctx.closePath(); ctx.fill();
+                    ctx.closePath(); ctx.stroke();
+                    ctx.fillStyle = colorStr + '40'; ctx.fill();
                     ctx.fillStyle = isLight ? '#141D2B' : '#F2EDE4';
-                    ctx.beginPath(); ctx.arc(0, 0, sSize*0.3, 0, Math.PI*2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(0, 0, sSize*0.4, 0, Math.PI*2); ctx.fill();
+                    break;
             }
             ctx.restore();
         }
@@ -405,19 +399,27 @@
 
                     if (s.target) {
                         s.state = 'hunt';
-                        let dx = s.target.x - s.x;
-                        let dy = s.target.y - s.y;
+                        let dx = s.target.x - s.x; let dy = s.target.y - s.y;
                         let dist = Math.sqrt(dx*dx + dy*dy);
                         if (dist > 0) {
-                            s.vx += (dx / dist) * 0.25; 
-                            s.vy += (dy / dist) * 0.25;
+                            // Разная скорость для разных типов
+                            let accel = (s.type === 'minnow' || s.type === 'manta') ? 0.4 : 0.25; 
+                            s.vx += (dx / dist) * accel; s.vy += (dy / dist) * accel;
                         }
                         if (dist < s.size + s.target.size) {
                             popNeuron(s.target); 
                             s.target.isDead = true;
                             s.target = null;
                             s.state = 'wander';
-                            if (dotNetHelper) dotNetHelper.invokeMethodAsync('OnNeuronPopped');
+                            
+                            // Определяем редкость для начисления очков
+                            let rarity = "Common";
+                            if (s.type === 'minnow' || s.type === 'octopus') rarity = "Common";
+                            else if (s.type === 'jelly' || s.type === 'shrimp' || s.type === 'cucumber') rarity = "Rare";
+                            else if (s.type === 'manta' || s.type === 'nautilus' || s.type === 'axolotl') rarity = "Exotic";
+                            else if (s.type === 'snail' || s.type === 'leviathan') rarity = "Anomalous";
+
+                            if (dotNetHelper) dotNetHelper.invokeMethodAsync('OnNeuronPopped', rarity);
                         }
                     } else {
                         s.state = 'wander';
@@ -427,7 +429,7 @@
                     }
 
                     let speed = Math.sqrt(s.vx*s.vx + s.vy*s.vy);
-                    let maxSpeed = s.state === 'hunt' ? 4 : 1.5;
+                    let maxSpeed = s.state === 'hunt' ? 5 : 1.5;
                     if (speed > maxSpeed) { s.vx = (s.vx/speed)*maxSpeed; s.vy = (s.vy/speed)*maxSpeed; }
 
                     s.x += s.vx; s.y += s.vy;

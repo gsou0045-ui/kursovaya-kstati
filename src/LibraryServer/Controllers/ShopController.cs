@@ -28,14 +28,7 @@ public class ShopController : ControllerBase
 
         var result = items.Select(i => new
         {
-            i.Id,
-            i.Name,
-            i.Description,
-            i.Price,
-            i.Type,
-            i.Rarity,
-            i.Category,
-            i.VisualValue,
+            i.Id, i.Name, i.Description, i.Price, i.Type, i.Rarity, i.Category, i.VisualValue,
             IsOwned = userInventory.Contains(i.Id)
         });
 
@@ -50,11 +43,8 @@ public class ShopController : ControllerBase
         if (user == null) return Unauthorized();
 
         var chest = await _db.ShopItems.FindAsync(itemId);
-        if (chest == null || chest.Type != "LootBox")
-            return BadRequest(new { error = "Это не сундук" });
-
-        if (user.Points < chest.Price)
-            return BadRequest(new { error = "Недостаточно Био-Люменов" });
+        if (chest == null || chest.Type != "LootBox") return BadRequest(new { error = "Это не сундук" });
+        if (user.Points < chest.Price) return BadRequest(new { error = "Недостаточно Нейро-Люменов" });
 
         user.Points -= chest.Price;
 
@@ -69,28 +59,15 @@ public class ShopController : ControllerBase
             .Where(i => i.Type == "Specimen" && i.Rarity == targetRarity)
             .ToListAsync();
 
-        if (!possibleDrops.Any())
-            return StatusCode(500, new { error = "В базе нет существ такой редкости" });
+        if (!possibleDrops.Any()) return StatusCode(500, new { error = "Нет существ такой редкости" });
 
         var drop = possibleDrops[new Random().Next(possibleDrops.Count)];
 
-        var inventoryItem = new UserInventory
-        {
-            UserId = userId,
-            ShopItemId = drop.Id,
-            IsEquipped = false,
-            AcquiredAt = DateTime.UtcNow
-        };
+        var inventoryItem = new UserInventory { UserId = userId, ShopItemId = drop.Id, IsEquipped = false, AcquiredAt = DateTime.UtcNow };
         _db.UserInventories.Add(inventoryItem);
-        
         await _db.SaveChangesAsync();
 
-        return Ok(new
-        {
-            message = $"Вы открыли сундук и получили: {drop.Name}",
-            item = new { drop.Id, drop.Name, drop.Description, drop.Rarity, drop.VisualValue },
-            remainingPoints = user.Points
-        });
+        return Ok(new { message = $"Вы открыли сундук и получили: {drop.Name}", item = new { drop.Id, drop.Name, drop.Description, drop.Rarity, drop.VisualValue }, remainingPoints = user.Points });
     }
 
     [HttpGet("inventory")]
@@ -104,17 +81,9 @@ public class ShopController : ControllerBase
             .Where(ui => ui.UserId == userId)
             .Include(ui => ui.Item)
             .OrderByDescending(ui => ui.AcquiredAt)
-            .Select(ui => new
-            {
-                ui.Id,
-                ui.Item.Name,
-                ui.Item.Description,
-                ui.Item.Rarity,
-                ui.Item.VisualValue,
-                ui.Item.Category,
-                ui.IsEquipped
-            })
-            .ToListAsync();
+            .Select(ui => new {
+                ui.Id, ui.Item.Name, ui.Item.Description, ui.Item.Rarity, ui.Item.VisualValue, ui.Item.Category, ui.IsEquipped
+            }).ToListAsync();
 
         return Ok(new { points = user.Points, inventory });
     }
@@ -123,23 +92,14 @@ public class ShopController : ControllerBase
     public async Task<IActionResult> EquipSpecimen(int inventoryId)
     {
         int userId = CurrentUser.GetId(HttpContext);
-        
-        var item = await _db.UserInventories
-            .Include(ui => ui.Item)
-            .FirstOrDefaultAsync(ui => ui.Id == inventoryId && ui.UserId == userId);
+        var item = await _db.UserInventories.Include(ui => ui.Item).FirstOrDefaultAsync(ui => ui.Id == inventoryId && ui.UserId == userId);
+        if (item == null || item.Item.Type != "Specimen" || item.IsEquipped) return BadRequest(new { error = "Ошибка экипировки" });
 
-        if (item == null) return NotFound(new { error = "Предмет не найден" });
-        if (item.Item.Type != "Specimen") return BadRequest(new { error = "Можно выпускать только существ" });
-        if (item.IsEquipped) return BadRequest(new { error = "Уже в аквариуме" });
-
-        var equippedCount = await _db.UserInventories
-            .CountAsync(ui => ui.UserId == userId && ui.IsEquipped);
-
+        var equippedCount = await _db.UserInventories.CountAsync(ui => ui.UserId == userId && ui.IsEquipped);
         if (equippedCount >= 5) return BadRequest(new { error = "Максимум 5 существ" });
 
         item.IsEquipped = true;
         await _db.SaveChangesAsync();
-
         return Ok(new { message = $"{item.Item.Name} выпущен!" });
     }
 
@@ -147,10 +107,8 @@ public class ShopController : ControllerBase
     public async Task<IActionResult> UnequipSpecimen(int inventoryId)
     {
         int userId = CurrentUser.GetId(HttpContext);
-        var item = await _db.UserInventories
-            .FirstOrDefaultAsync(ui => ui.Id == inventoryId && ui.UserId == userId);
-
-        if (item == null) return NotFound(new { error = "Предмет не найден" });
+        var item = await _db.UserInventories.FirstOrDefaultAsync(ui => ui.Id == inventoryId && ui.UserId == userId);
+        if (item == null) return NotFound();
         item.IsEquipped = false;
         await _db.SaveChangesAsync();
         return Ok(new { message = "Существо убрано" });
@@ -165,55 +123,46 @@ public class ShopController : ControllerBase
 
         var equippedCount = await _db.UserInventories.CountAsync(ui => ui.UserId == userId && ui.IsEquipped);
         int clickGain = 1 + equippedCount;
-
         user.Points += clickGain;
         await _db.SaveChangesAsync();
-
         return Ok(new { points = user.Points, gained = clickGain });
     }
 
     [HttpPost("neuron-pop")]
-    public async Task<IActionResult> NeuronPop()
+    public async Task<IActionResult> NeuronPop([FromBody] NeuronPopRequest req)
     {
         int userId = CurrentUser.GetId(HttpContext);
         var user = await _db.Users.FindAsync(userId);
         if (user == null) return Unauthorized();
 
-        user.Points += 5; 
+        int pointsToAdd = req.Rarity switch
+        {
+            "Common" => 5,
+            "Rare" => 8,
+            "Exotic" => 15,
+            "Anomalous" => 30,
+            _ => 5
+        };
+
+        user.Points += pointsToAdd;
         await _db.SaveChangesAsync();
 
-        return Ok(new { points = user.Points });
+        return Ok(new { points = user.Points, gained = pointsToAdd });
     }
 
-    // --- БИРЖА (CORAL EXCHANGE) ---
-    
     [HttpGet("market")]
     public IActionResult GetMarketPrices()
     {
         var categories = new[] { "Flora", "Bottom-dweller", "Pelagic", "Anomaly" };
         var result = new List<object>();
-
-        // Вычисляем текущий временной блок (каждые 30 секунд)
         long timeBlock = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30;
         
         foreach (var cat in categories)
         {
-            // Детерминированный "рандом" на основе времени и категории
             int hash = cat.GetHashCode() ^ timeBlock.GetHashCode();
-            int pct = (int)(Math.Abs(hash) % 61) - 30; // от -30% до +30%
-            
-            // Базовая цена за предмет этой категории (в среднем)
-            int basePrice = 100;
-            
-            result.Add(new
-            {
-                Category = cat,
-                ChangePercent = pct,
-                CurrentMultiplier = 1.0 + (pct / 100.0),
-                BasePrice = basePrice
-            });
+            int pct = (int)(Math.Abs(hash) % 61) - 30;
+            result.Add(new { Category = cat, ChangePercent = pct, CurrentMultiplier = 1.0 + (pct / 100.0), BasePrice = 100 });
         }
-
         return Ok(result);
     }
 
@@ -224,14 +173,10 @@ public class ShopController : ControllerBase
         var user = await _db.Users.FindAsync(userId);
         if (user == null) return Unauthorized();
 
-        var item = await _db.UserInventories
-            .Include(ui => ui.Item)
-            .FirstOrDefaultAsync(ui => ui.Id == inventoryId && ui.UserId == userId);
+        var item = await _db.UserInventories.Include(ui => ui.Item).FirstOrDefaultAsync(ui => ui.Id == inventoryId && ui.UserId == userId);
+        if (item == null) return NotFound();
+        if (item.IsEquipped) return BadRequest(new { error = "Сначала уберите из аквариума!" });
 
-        if (item == null) return NotFound(new { error = "Предмет не найден" });
-        if (item.IsEquipped) return BadRequest(new { error = "Нельзя продать существо, которое плавает в аквариуме. Сначала уберите его." });
-
-        // Вычисляем цену продажи
         long timeBlock = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30;
         int hash = item.Item.Category.GetHashCode() ^ timeBlock.GetHashCode();
         int pct = (int)(Math.Abs(hash) % 61) - 30;
@@ -239,20 +184,19 @@ public class ShopController : ControllerBase
 
         int basePrice = item.Item.Rarity switch
         {
-            "Common" => 40,
-            "Rare" => 120,
-            "Exotic" => 350,
-            "Anomalous" => 900,
-            _ => 50
+            "Common" => 40, "Rare" => 120, "Exotic" => 350, "Anomalous" => 900, _ => 50
         };
 
-        int sellPrice = (int)(basePrice * multiplier);
-        if (sellPrice < 10) sellPrice = 10; // Минимальная цена
-
+        int sellPrice = Math.Max(10, (int)(basePrice * multiplier));
         user.Points += sellPrice;
         _db.UserInventories.Remove(item);
         await _db.SaveChangesAsync();
 
         return Ok(new { message = $"Вы продали {item.Item.Name} за {sellPrice} Нейро-Люменов!", points = user.Points });
     }
+}
+
+public class NeuronPopRequest
+{
+    public string Rarity { get; set; } = "Common";
 }

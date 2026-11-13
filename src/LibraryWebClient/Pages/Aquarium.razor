@@ -209,13 +209,17 @@
     }
 
     [JSInvokable]
-    public async Task OnNeuronPopped()
+    public async Task OnNeuronPopped(string rarity)
     {
         if (!Session.IsLoggedIn) return;
         try
         {
             var req = new HttpRequestMessage(HttpMethod.Post, "api/shop/neuron-pop");
             req.Headers.Add("X-User-Id", Session.UserId.ToString());
+            
+            // ИСПРАВЛЕНО: Передаем редкость в теле запроса
+            req.Content = JsonContent.Create(new { Rarity = rarity });
+            
             var res = await Http.SendAsync(req);
             if (res.IsSuccessStatusCode)
             {
@@ -282,7 +286,6 @@
                     
                     if (equippedVisuals.Length > 0)
                     {
-                        // Оборачиваем в анонимный объект для надежности
                         await JS.InvokeVoidAsync("renderSpecimens", new { Visuals = equippedVisuals });
                     }
                 }
