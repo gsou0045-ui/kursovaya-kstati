@@ -1,4 +1,5 @@
 namespace LibraryWebClient.Services;
+
 public class UserSession
 {
     public int UserId { get; private set; }

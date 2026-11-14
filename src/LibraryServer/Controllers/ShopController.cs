@@ -1,6 +1,7 @@
 using LibraryServer.Data;
 using LibraryServer.Models;
 using LibraryServer.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +9,7 @@ namespace LibraryServer.Controllers;
 
 [ApiController]
 [Route("api/shop")]
+[Authorize] 
 public class ShopController : ControllerBase
 {
     private readonly LibraryDbContext _db;
@@ -168,7 +170,9 @@ public class ShopController : ControllerBase
         return Ok(new { points = user.Points, gained = pointsToAdd });
     }
 
+    // ИСПРАВЛЕНО: Добавлен [AllowAnonymous], чтобы биржа работала даже без токена
     [HttpGet("market")]
+    [AllowAnonymous]
     public IActionResult GetMarketPrices()
     {
         var categories = new[] { "Flora", "Bottom-dweller", "Pelagic", "Anomaly" };

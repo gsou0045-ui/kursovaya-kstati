@@ -55,7 +55,7 @@
                 var data = await resp.Content.ReadFromJsonAsync<LoginResponse>();
                 if (data != null)
                 {
-                    // ИСПРАВЛЕНО: Передаем токен в сессию
+                    // ИСПРАВЛЕНО: Сохраняем токен в сессию
                     Session.Login(data.UserId, data.Username, data.Role, data.Token);
                     Nav.NavigateTo("books");
                 }
@@ -83,6 +83,6 @@
         public int UserId {get;set;}
         public string Username {get;set;} = "";
         public string Role {get;set;} = "";
-        public string Token {get;set;} = ""; // <--- ДОБАВЛЕНО
+        public string Token {get;set;} = "";
     }
 }

@@ -17,6 +17,9 @@ builder.Services.AddScoped<JwtService>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        // ИСПРАВЛЕНО: Отключаем автоматическое переименование клеймов
+        options.MapInboundClaims = false; 
+        
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -71,7 +74,7 @@ app.UseSwaggerUI();
 app.UseRouting();
 app.UseCors();
 
-
+// ВКЛЮЧАЕМ АУТЕНТИФИКАЦИЮ (Должно быть строго после UseRouting и UseCors)
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -231,7 +231,18 @@
 
     private async Task LoadMarketAsync()
     {
-        try { var res = await Http.GetFromJsonAsync<List<MarketCategoryDto>>("api/shop/market"); if (res != null) market = res; } catch { }
+        try 
+        { 
+            var req = new HttpRequestMessage(HttpMethod.Get, "api/shop/market");
+            req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Session.Token);
+            
+            var res = await Http.SendAsync(req);
+            if (res.IsSuccessStatusCode)
+            {
+                market = await res.Content.ReadFromJsonAsync<List<MarketCategoryDto>>();
+            }
+        } 
+        catch { }
     }
 
     private async Task LoadShopDataAsync()
